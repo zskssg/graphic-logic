@@ -1,0 +1,88 @@
+# AGENTS.md
+
+> 本文件是本仓库所有 AI 编码工具（Codex / Cursor / Copilot / Claude Code / Trae 等）的唯一入口。
+> 详细规则、流程与技能统一存放在 `.agent/`，这里只保留必须始终生效的内容。
+
+## 项目定位
+
+`graphic-logic` 是一个 TypeScript 图形化逻辑库，提供几何计算、逻辑门、行为树、状态机、流程编排、时间调度与动画生成能力，面向 Web 前端、Cocos 小游戏、微信小游戏等运行环境。
+
+- 包管理器：pnpm 10.30.3（不要用 npm / yarn 安装依赖）
+- 语言与构建：TypeScript 6 + tsup，产物 CJS + ESM + d.ts，target ES2020
+- 测试：Vitest 4
+- 许可证：LGPL-3.0-only
+
+## 开工前必读
+
+按任务加载，不要一次性通读全部文件：
+
+| 任务 | 必读 |
+| --- | --- |
+| 任何改动 | `.agent/rules/00-core.md` |
+| 写代码 | `.agent/rules/10-code-style.md`、`.agent/rules/20-architecture.md` |
+| 加功能 | `.agent/workflows/feature.md` |
+| 修 Bug | `.agent/workflows/bugfix.md` |
+| 写/改测试 | `.agent/rules/30-testing.md` |
+| 改公共 API / 文档 | `.agent/rules/40-docs.md` |
+| 提交 / 发版 | `.agent/rules/50-git-release.md`、`.agent/workflows/release.md` |
+
+## 硬性规则
+
+1. **先方案后编码**：涉及 3 个以上文件、公共 API 或构建配置的改动，先给出文件清单、接口变化、测试计划与风险，确认后再动手。
+2. **最小改动**：只改与任务直接相关的代码，不顺手重构、不批量格式化无关文件。
+3. **公共 API 稳定**：`src/index.ts` 及其子模块 `index.ts` 导出的内容即公共 API。删除/重命名导出、修改方法签名或返回值，必须按 major 版本处理并在方案中显式说明。
+4. **不许"改测试让它过"**：测试预期代表既有契约；只有需求变更时才调整，并在提交说明中写明原因。
+5. **不擅自改视觉样式**：`examples/` 下的页面结构、样式与布局是既定 UI，除任务明确要求外不得调整。
+6. **不引入新依赖**：确有必要时，先说明用途、体积影响与替代方案。
+7. **改完必须自检**：`pnpm typecheck && pnpm test` 通过；涉及构建或导出时再跑 `pnpm build`。
+8. **不提交产物**：`dist/`、`node_modules/`、`.env`、日志与临时文件不得进入提交。
+
+## 常用命令
+
+```bash
+pnpm install          # 安装依赖
+pnpm dev              # tsup watch 构建
+pnpm build            # 生产构建
+pnpm test             # Vitest 单次运行
+pnpm test:watch       # Vitest watch
+pnpm typecheck        # 源码类型检查
+pnpm typecheck:test   # 测试类型检查
+```
+
+## 目录地图
+
+```
+src/
+├── geometry/       # Point / Line / Rectangle / Circle
+├── logic/          # LogicGate、TimeScheduler、scheduler、state-machine、process、behavior-tree
+├── animation/      # 动画接口、图形生成器、变换、帧生成器
+├── utils/          # 纯函数工具（math）
+├── types.ts        # 公共类型
+└── index.ts        # 根导出（公共 API 边界）
+test/               # Vitest 测试，结构镜像 src/
+docs/               # 使用文档，按模块拆分
+examples/           # 浏览器演示与性能测试（既有 UI，勿擅改）
+```
+
+## 依赖方向
+
+```
+geometry ← animation
+utils    ← 任意模块
+logic    独立（不依赖 animation / geometry）
+types    被所有模块引用
+```
+
+- 禁止 `geometry` 反向依赖 `animation` / `logic`。
+- 禁止通过上层 `index.ts` 造成循环引用；模块内部引用具体文件，对外由各层 `index.ts` 汇总导出。
+- 平台差异（Cocos / 微信 / Node / 浏览器）只在 `src/logic/process/platform-adapter.ts` 处理，不要在业务代码里散落 `window`、`cc` 判断。
+
+## 提交与发布
+
+- 提交信息遵循 Conventional Commits，中文描述，例如 `feat(animation): 添加椭圆图形生成器`。
+- 发布由 tag 触发：`vX.Y.Z` → GitHub Actions 执行测试并发布 npm。
+- 详细步骤见 `.agent/rules/50-git-release.md` 与 `.agent/workflows/release.md`。
+
+## 索引
+
+完整规范导航见 [.agent/README.md](.agent/README.md)。
