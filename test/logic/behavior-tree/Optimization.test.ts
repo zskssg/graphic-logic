@@ -6,13 +6,13 @@ import {
   BehaviorTreeBatchExecutor,
   PrioritizedBehaviorTree,
   PerformanceMonitor,
-  BehaviorTreeOptimizer
+  BehaviorTreeOptimizer,
 } from '../../../src/logic/behavior-tree/optimization';
 import {
   BehaviorTree,
   ActionNode,
   SequenceNode,
-  BehaviorNodeStatus
+  BehaviorNodeStatus,
 } from '../../../src/logic/behavior-tree';
 
 describe('BehaviorTree Optimization', () => {
@@ -91,7 +91,7 @@ describe('BehaviorTree Optimization', () => {
 
       context.complex = {
         array: [1, 2, 3],
-        nested: { value: 'test' }
+        nested: { value: 'test' },
       };
 
       pool.release(context);
@@ -294,7 +294,7 @@ describe('BehaviorTree Optimization', () => {
         averageExecutionTime: 20,
         totalExecutions: 2,
         maxExecutionTime: 30,
-        minExecutionTime: 10
+        minExecutionTime: 10,
       });
     });
 
@@ -315,9 +315,9 @@ describe('BehaviorTree Optimization', () => {
       const tree = new BehaviorTree('optimized', 'Optimized Tree');
       const action = new ActionNode('action', () => {
         // 模拟耗时操作
-        let sum = 0;
+        let _sum = 0;
         for (let i = 0; i < 1000; i++) {
-          sum += i;
+          _sum += i;
         }
         return BehaviorNodeStatus.SUCCESS;
       });

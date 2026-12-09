@@ -238,10 +238,10 @@ export class LogNode extends LeafNode {
    * @param level 日志级别
    */
   constructor(
-    id: string, 
-    name: string = 'Log', 
-    message: string, 
-    level: 'info' | 'warn' | 'error' | 'debug' = 'info'
+    id: string,
+    name: string = 'Log',
+    message: string,
+    level: 'info' | 'warn' | 'error' | 'debug' = 'info',
   ) {
     super(id, name);
     this.message = message;

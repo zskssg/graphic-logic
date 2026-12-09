@@ -17,7 +17,7 @@ export class CocosScheduler extends BaseScheduler {
       },
       cancelAnimationFrame: (id) => {
         component.unschedule(id);
-      }
+      },
     });
   }
 }

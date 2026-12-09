@@ -12,9 +12,9 @@ describe('Transformations', () => {
       const center = new Point(100, 100);
       const point = new Point(150, 100); // 右侧点
       const rotate = new RotateTransformation(center, Math.PI / 2);
-      
+
       const result = rotate.apply(point, 1, 1);
-      
+
       // 旋转不改变距离
       expect(result.distanceTo(center)).toBeCloseTo(50, 4);
     });
@@ -23,9 +23,9 @@ describe('Transformations', () => {
       const center = new Point(100, 100);
       const point = new Point(150, 100);
       const rotate = new RotateTransformation(center, Math.PI / 2, EasingFunction.EASE_IN_OUT);
-      
+
       const result = rotate.apply(point, 0.5, 1);
-      
+
       // 使用缓动函数，中间帧应该有一定的旋转
       expect(result.distanceTo(center)).toBeCloseTo(50, 4);
     });
@@ -36,9 +36,9 @@ describe('Transformations', () => {
       const center = new Point(100, 100);
       const point = new Point(120, 120);
       const scale = new ScaleTransformation(center, 2, 2);
-      
+
       const result = scale.apply(point, 1, 1);
-      
+
       expect(result.x).toBe(140);
       expect(result.y).toBe(140);
     });
@@ -47,9 +47,9 @@ describe('Transformations', () => {
       const center = new Point(100, 100);
       const point = new Point(120, 120);
       const scale = new ScaleTransformation(center, 2, 3);
-      
+
       const result = scale.apply(point, 1, 1);
-      
+
       expect(result.x).toBe(140);
       expect(result.y).toBe(160);
     });
@@ -61,9 +61,9 @@ describe('Transformations', () => {
       const point = new Point(150, 100);
       const scale = new ScaleTransformation(center, 2, 2);
       const composite = new CompositeTransformation([scale]);
-      
+
       const result = composite.apply(point, 1, 1);
-      
+
       // 缩放后的距离应该是原来的2倍
       expect(result.distanceTo(center)).toBeCloseTo(100, 4);
     });
@@ -76,11 +76,11 @@ describe('Transformations', () => {
       const point2 = new Point(100, 150);
       const rotate = new RotateTransformation(center, Math.PI);
       const stagger = new StaggerTransformation(rotate, 0.5);
-      
+
       // 第一帧，第一个点应该开始旋转，第二个点应该延迟
       const result1 = stagger.apply(point1, 0.25, 1, 0, 2);
       const result2 = stagger.apply(point2, 0.25, 1, 1, 2);
-      
+
       expect(result1.distanceTo(center)).toBeCloseTo(50, 4);
       expect(result2.distanceTo(center)).toBeCloseTo(50, 4);
     });
@@ -91,10 +91,10 @@ describe('Transformations', () => {
       const rotate = new RotateTransformation(center, Math.PI);
       const stagger1 = new StaggerTransformation(rotate, 0.2);
       const stagger2 = new StaggerTransformation(rotate, 0.8);
-      
+
       const result1 = stagger1.apply(point, 0.5, 1, 0, 2);
       const result2 = stagger2.apply(point, 0.5, 1, 0, 2);
-      
+
       expect(result1.distanceTo(center)).toBeCloseTo(50, 4);
       expect(result2.distanceTo(center)).toBeCloseTo(50, 4);
     });

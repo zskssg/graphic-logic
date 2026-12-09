@@ -83,7 +83,7 @@ export class PropertyCondition implements TransitionConditionInterface {
   constructor(
     propertyName: string,
     expectedValue: any,
-    comparator: (actual: any, expected: any) => boolean = (a, b) => a === b
+    comparator: (actual: any, expected: any) => boolean = (a, b) => a === b,
   ) {
     this.propertyName = propertyName;
     this.expectedValue = expectedValue;
@@ -121,7 +121,7 @@ export class AndCondition implements TransitionConditionInterface {
    * @returns 所有条件是否都满足
    */
   public canTransition(context: any): boolean {
-    return this.conditions.every(condition => condition.canTransition(context));
+    return this.conditions.every((condition) => condition.canTransition(context));
   }
 }
 
@@ -145,7 +145,7 @@ export class OrCondition implements TransitionConditionInterface {
    * @returns 任意条件是否满足
    */
   public canTransition(context: any): boolean {
-    return this.conditions.some(condition => condition.canTransition(context));
+    return this.conditions.some((condition) => condition.canTransition(context));
   }
 }
 

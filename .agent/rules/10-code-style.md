@@ -1,6 +1,21 @@
 # 10 代码风格
 
-以现有代码为准，不引入新的格式化工具，不做全仓格式化。
+以现有代码为准，格式与规范由 Oxc 工具链自动执行；不要手工批量格式化无关文件。
+
+## 自动化工具
+
+格式与规范由工具强制执行，不依赖人工约定：
+
+| 工具 | 职责 | 命令 |
+| --- | --- | --- |
+| oxlint | 规则检查与自动修复 | `pnpm lint` / `pnpm lint:fix` |
+| oxfmt | 代码格式化与格式校验 | `pnpm format` / `pnpm format:check` |
+
+- 配置为 `.oxlintrc.json` 与 `.oxfmtrc.json`；修改规则或格式选项需在提交说明中写明原因。
+- 提交前运行 `pnpm check`；格式化结果以 oxfmt 输出为准，不手工调整缩进与换行。
+- 新增 lint 规则前先确认存量代码可通过，或在同一提交中修复全部告警。
+- 规则基线：correctness 为 error，suspicious / perf 为 warn，`--deny-warnings` 在 CI 生效。
+- `examples/` 不纳入 lint 与 format 范围。
 
 ## 语言与格式
 

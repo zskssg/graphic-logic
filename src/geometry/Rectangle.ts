@@ -58,10 +58,7 @@ export class Rectangle {
    */
   public contains(point: Point): boolean {
     return (
-      point.x >= this.left &&
-      point.x<= this.right &&
-      point.y >= this.top &&
-      point.y <= this.bottom
+      point.x >= this.left && point.x <= this.right && point.y >= this.top && point.y <= this.bottom
     );
   }
 
@@ -72,10 +69,10 @@ export class Rectangle {
    */
   public intersects(other: Rectangle): boolean {
     return !(
-      other.right< this.left ||
-      other.left >this.right ||
-      other.bottom< this.top ||
-      other.top >this.bottom
+      other.right < this.left ||
+      other.left > this.right ||
+      other.bottom < this.top ||
+      other.top > this.bottom
     );
   }
 
@@ -88,9 +85,9 @@ export class Rectangle {
   public intersectsCircle(center: Point, radius: number): boolean {
     const closestX = Math.max(this.left, Math.min(center.x, this.right));
     const closestY = Math.max(this.top, Math.min(center.y, this.bottom));
-    
+
     const distanceSquared = (center.x - closestX) ** 2 + (center.y - closestY) ** 2;
-    return distanceSquared<= radius ** 2;
+    return distanceSquared <= radius ** 2;
   }
 
   /**
@@ -103,7 +100,7 @@ export class Rectangle {
     const top = Math.min(this.top, other.top);
     const right = Math.max(this.right, other.right);
     const bottom = Math.max(this.bottom, other.bottom);
-    
+
     return new Rectangle(left, top, right - left, bottom - top);
   }
 

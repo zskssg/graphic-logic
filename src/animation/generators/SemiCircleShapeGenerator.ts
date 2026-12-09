@@ -2,7 +2,7 @@ import { Point } from '../../geometry/Point';
 import { Rectangle } from '../../geometry/Rectangle';
 import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
-/** 
+/**
  * 半圆图形生成器
  * 用于生成半圆排列的点集合
  * 可自定义起始角度和结束角度，默认生成上半圆（0到π弧度）
@@ -21,7 +21,7 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
     private radius: number,
     private pointCount: number,
     private startAngle: number = 0,
-    private endAngle: number = Math.PI
+    private endAngle: number = Math.PI,
   ) {}
 
   /**
@@ -30,12 +30,12 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
    */
   public generatePoints(): Point[] {
     const points: Point[] = [];
-    
+
     // 计算角度间隔
     const angleStep = (this.endAngle - this.startAngle) / (this.pointCount - 1);
 
     // 生成点
-    for (let i = 0; i< this.pointCount; i++) {
+    for (let i = 0; i < this.pointCount; i++) {
       const angle = this.startAngle + i * angleStep;
       const x = this.center.x + this.radius * Math.cos(angle);
       const y = this.center.y + this.radius * Math.sin(angle);
@@ -54,7 +54,7 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
     const maxX = this.center.x + this.radius;
     const minY = this.center.y - this.radius;
     const maxY = this.center.y + this.radius;
-    
+
     return new Rectangle(minX, minY, maxX - minX, maxY - minY);
   }
 }

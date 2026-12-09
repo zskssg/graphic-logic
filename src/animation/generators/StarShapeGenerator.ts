@@ -8,14 +8,14 @@ export class StarShapeGenerator implements ShapeGeneratorInterface {
     private center: Point,
     private outerRadius: number,
     private innerRadius: number,
-    private points: number
+    private points: number,
   ) {}
 
   public generatePoints(): Point[] {
     const result: Point[] = [];
     const angleStep = (2 * Math.PI) / (this.points * 2);
 
-    for (let i = 0; i< this.points * 2; i++) {
+    for (let i = 0; i < this.points * 2; i++) {
       const angle = i * angleStep;
       const radius = i % 2 === 0 ? this.outerRadius : this.innerRadius;
       const x = this.center.x + radius * Math.cos(angle);
@@ -31,7 +31,7 @@ export class StarShapeGenerator implements ShapeGeneratorInterface {
       this.center.x - this.outerRadius,
       this.center.y - this.outerRadius,
       this.outerRadius * 2,
-      this.outerRadius * 2
+      this.outerRadius * 2,
     );
   }
 }

@@ -1,8 +1,4 @@
-import {
-  StateInterface,
-  TransitionInterface,
-  StateMachineInterface
-} from './interfaces';
+import { StateInterface, TransitionInterface, StateMachineInterface } from './interfaces';
 
 /**
  * 基础状态机类

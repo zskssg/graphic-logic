@@ -24,24 +24,24 @@ export class DynamicScheduler extends BaseScheduler {
    * @returns 任务ID
    */
   public override addTask(
-    time: number, 
-    action: () => void, 
-    id?: string, 
-    once: boolean = true
+    time: number,
+    action: () => void,
+    id?: string,
+    once: boolean = true,
   ): string {
     const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+
     const task: DynamicTaskInterface = {
       id: taskId,
       time: time,
       action: action,
       once: once,
-      enabled: true
+      enabled: true,
     };
 
     this.tasks.push(task);
     this.sortTasks();
-    
+
     return taskId;
   }
 
@@ -52,10 +52,10 @@ export class DynamicScheduler extends BaseScheduler {
    * @returns 是否更新成功
    */
   public updateTask(
-    id: string, 
-    updates: Partial<Pick<DynamicTaskInterface, 'time' | 'action' | 'once' | 'enabled'>>
+    id: string,
+    updates: Partial<Pick<DynamicTaskInterface, 'time' | 'action' | 'once' | 'enabled'>>,
   ): boolean {
-    const task = this.tasks.find(task => task.id === id);
+    const task = this.tasks.find((t) => t.id === id);
     if (!task) return false;
 
     // 更新属性

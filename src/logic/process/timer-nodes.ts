@@ -20,7 +20,7 @@ export class TimerNode extends BaseProcessNode {
     id: string,
     name: string,
     private delay: number,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -33,19 +33,19 @@ export class TimerNode extends BaseProcessNode {
   public execute(_context: any): Promise<any> {
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
-        timer: 'completed', 
+      return Promise.resolve({
+        timer: 'completed',
         delay: this.delay,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
     }
-    
+
     return new Promise((resolve) => {
       this.timerId = setTimeout(() => {
-        resolve({ 
-          timer: 'completed', 
+        resolve({
+          timer: 'completed',
           delay: this.delay,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
       }, this.delay);
     });
@@ -88,7 +88,7 @@ export class DelayNode extends BaseProcessNode {
     id: string,
     name: string,
     private delay: number,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -101,19 +101,19 @@ export class DelayNode extends BaseProcessNode {
   public execute(context: any): Promise<any> {
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
-        delay: 'completed', 
+      return Promise.resolve({
+        delay: 'completed',
         duration: this.delay,
-        startTime: context.startTime || Date.now()
+        startTime: context.startTime || Date.now(),
       });
     }
-    
+
     return new Promise((resolve) => {
       setTimeout(() => {
-        resolve({ 
-          delay: 'completed', 
+        resolve({
+          delay: 'completed',
           duration: this.delay,
-          startTime: context.startTime || Date.now()
+          startTime: context.startTime || Date.now(),
         });
       }, this.delay);
     });
@@ -146,7 +146,7 @@ export class CronNode extends BaseProcessNode {
     id: string,
     name: string,
     private cronExpression: string,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -158,22 +158,22 @@ export class CronNode extends BaseProcessNode {
    */
   public execute(_context: any): Promise<any> {
     const mockNextExecution = Date.now() + 1000;
-    
+
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
+      return Promise.resolve({
         cron: 'triggered',
         expression: this.cronExpression,
-        nextExecution: mockNextExecution
+        nextExecution: mockNextExecution,
       });
     }
-    
+
     return new Promise((resolve) => {
       setTimeout(() => {
-        resolve({ 
+        resolve({
           cron: 'triggered',
           expression: this.cronExpression,
-          nextExecution: mockNextExecution
+          nextExecution: mockNextExecution,
         });
       }, 1000);
     });

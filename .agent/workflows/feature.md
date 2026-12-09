@@ -25,8 +25,7 @@
 ## 4. 验证
 
 ```bash
-pnpm typecheck
-pnpm test
+pnpm check   # lint + format + typecheck + test
 pnpm build   # 涉及导出、构建配置时执行
 ```
 
@@ -44,4 +43,4 @@ pnpm build   # 涉及导出、构建配置时执行
 - [ ] 新导出已加入 barrel
 - [ ] 新代码有测试且覆盖边界
 - [ ] 文档与示例同步
-- [ ] `pnpm typecheck` 与 `pnpm test` 通过
+- [ ] `pnpm check` 通过

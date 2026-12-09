@@ -5,7 +5,7 @@ import {
   ConditionalScheduler,
   DynamicScheduler,
   QueueScheduler,
-  TimeTravelScheduler
+  TimeTravelScheduler,
 } from '../../../src/logic/scheduler';
 
 describe('Extended Schedulers', () => {
@@ -17,14 +17,14 @@ describe('Extended Schedulers', () => {
   beforeEach(() => {
     mockTime = 0;
     tickCallback = null;
-    
+
     mockRequestAnimationFrame = vi.fn((callback) => {
       tickCallback = callback;
       return 1;
     });
-    
+
     mockCancelAnimationFrame = vi.fn();
-    
+
     vi.useFakeTimers();
   });
 
@@ -37,7 +37,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new PriorityScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -67,7 +67,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new GroupScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -95,12 +95,12 @@ describe('Extended Schedulers', () => {
   describe('ConditionalScheduler', () => {
     it('should execute tasks only when conditions are met', () => {
       let condition1 = false;
-      let condition2 = true;
+      const condition2 = true;
 
       const scheduler = new ConditionalScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -136,7 +136,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new DynamicScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const originalAction = vi.fn();
@@ -150,7 +150,7 @@ describe('Extended Schedulers', () => {
       // 更新任务属性
       scheduler.updateTask(taskId, {
         time: 2000,
-        action: updatedAction
+        action: updatedAction,
       });
 
       // 时间到1000ms，任务不应该执行
@@ -169,7 +169,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new DynamicScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action = vi.fn();
@@ -201,7 +201,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new QueueScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -235,7 +235,7 @@ describe('Extended Schedulers', () => {
       const scheduler = new TimeTravelScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();

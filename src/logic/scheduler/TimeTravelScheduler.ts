@@ -35,18 +35,18 @@ export class TimeTravelScheduler extends BaseScheduler {
     const state: TimeState = {
       time: this.getCurrentTime(),
       completedTasks: new Set(this.completedTasks),
-      pausedElapsed: this.pausedElapsed
+      pausedElapsed: this.pausedElapsed,
     };
 
     // 如果当前不是最新状态，删除后面的状态
-    if (this.currentStateIndex< this.timeStates.length - 1) {
+    if (this.currentStateIndex < this.timeStates.length - 1) {
       this.timeStates = this.timeStates.slice(0, this.currentStateIndex + 1);
     }
 
     this.timeStates.push(state);
 
     // 限制状态数量
-    if (this.timeStates.length >this.maxStates) {
+    if (this.timeStates.length > this.maxStates) {
       this.timeStates.shift();
       this.currentStateIndex--;
     } else {
@@ -59,7 +59,7 @@ export class TimeTravelScheduler extends BaseScheduler {
    * @returns 是否成功回溯
    */
   public undo(): boolean {
-    if (this.currentStateIndex<= 0) return false;
+    if (this.currentStateIndex <= 0) return false;
 
     this.currentStateIndex--;
     const state = this.timeStates[this.currentStateIndex];
@@ -131,10 +131,10 @@ export class TimeTravelScheduler extends BaseScheduler {
   private restoreState(state: TimeState): void {
     // 计算时间差
     const timeDiff = state.time - this.getCurrentTime();
-    
+
     // 调整暂停时间
     this.pausedElapsed += timeDiff;
-    
+
     // 恢复已完成任务
     this.completedTasks = new Set(state.completedTasks);
   }

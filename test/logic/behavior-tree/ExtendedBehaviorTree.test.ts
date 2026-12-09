@@ -19,7 +19,7 @@ import {
   CoroutineNode,
   EventNode,
   ParameterizedActionNode,
-  DynamicConditionNode
+  DynamicConditionNode,
 } from '../../../src/logic/behavior-tree';
 
 interface BehaviorTreeContext {
@@ -109,7 +109,11 @@ describe('ExtendedBehaviorTree', () => {
         weightedParallel.setChildWeight('action1', 3);
         weightedParallel.setChildWeight('action2', 2);
 
-        const tree = new BehaviorTree('weighted-failure-test', 'Weighted Failure Test', weightedParallel);
+        const tree = new BehaviorTree(
+          'weighted-failure-test',
+          'Weighted Failure Test',
+          weightedParallel,
+        );
         const result = tree.execute({});
 
         expect(result).toBe(BehaviorNodeStatus.FAILURE);
@@ -126,7 +130,11 @@ describe('ExtendedBehaviorTree', () => {
         weightedParallel.setChildWeight('action1', 3);
         weightedParallel.setChildWeight('action2', 2);
 
-        const tree = new BehaviorTree('weighted-running-test', 'Weighted Running Test', weightedParallel);
+        const tree = new BehaviorTree(
+          'weighted-running-test',
+          'Weighted Running Test',
+          weightedParallel,
+        );
         const result = tree.execute({});
 
         expect(result).toBe(BehaviorNodeStatus.RUNNING);
@@ -171,7 +179,11 @@ describe('ExtendedBehaviorTree', () => {
         conditionalParallel.setChildCondition('attack', (ctx) => ctx.hasTarget);
         conditionalParallel.setChildCondition('defend', (ctx) => ctx.health < 30);
 
-        const tree = new BehaviorTree('conditional-running-test', 'Conditional Running Test', conditionalParallel);
+        const tree = new BehaviorTree(
+          'conditional-running-test',
+          'Conditional Running Test',
+          conditionalParallel,
+        );
         const result = tree.execute({ hasTarget: true, health: 20 });
 
         expect(result).toBe(BehaviorNodeStatus.RUNNING);
@@ -190,7 +202,11 @@ describe('ExtendedBehaviorTree', () => {
         randomWeighted.setChildWeight('action1', 1);
         randomWeighted.setChildWeight('action2', 1);
 
-        const tree = new BehaviorTree('random-weighted-test', 'Random Weighted Test', randomWeighted);
+        const tree = new BehaviorTree(
+          'random-weighted-test',
+          'Random Weighted Test',
+          randomWeighted,
+        );
 
         for (let i = 0; i < 10; i++) {
           tree.execute({});
@@ -202,7 +218,11 @@ describe('ExtendedBehaviorTree', () => {
       it('should return failure when no children', () => {
         const randomWeighted = new RandomWeightedNode('random-weighted');
 
-        const tree = new BehaviorTree('random-weighted-empty-test', 'Random Weighted Empty Test', randomWeighted);
+        const tree = new BehaviorTree(
+          'random-weighted-empty-test',
+          'Random Weighted Empty Test',
+          randomWeighted,
+        );
         const result = tree.execute({});
 
         expect(result).toBe(BehaviorNodeStatus.FAILURE);
@@ -301,7 +321,11 @@ describe('ExtendedBehaviorTree', () => {
         });
         circuitBreaker.setChild(action);
 
-        const tree = new BehaviorTree('circuit-breaker-test', 'Circuit Breaker Test', circuitBreaker);
+        const tree = new BehaviorTree(
+          'circuit-breaker-test',
+          'Circuit Breaker Test',
+          circuitBreaker,
+        );
 
         // 第一次失败
         let result = tree.execute({});
@@ -386,7 +410,7 @@ describe('ExtendedBehaviorTree', () => {
       it('should handle async operations', async () => {
         let completed = false;
         const asyncNode = new AsyncNode('async', async (context) => {
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
           completed = true;
           context.result = 'async completed';
           return BehaviorNodeStatus.SUCCESS;
@@ -401,7 +425,7 @@ describe('ExtendedBehaviorTree', () => {
         expect(completed).toBe(false);
 
         // 等待异步操作完成
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 20));
 
         // 再次执行（应该返回SUCCESS）
         result = tree.execute(context);
@@ -474,10 +498,14 @@ describe('ExtendedBehaviorTree', () => {
             context.result = params.value * params.multiplier;
             return BehaviorNodeStatus.SUCCESS;
           },
-          { value: 10, multiplier: 2 }
+          { value: 10, multiplier: 2 },
         );
 
-        const tree = new BehaviorTree('parameterized-test', 'Parameterized Test', parameterizedAction);
+        const tree = new BehaviorTree(
+          'parameterized-test',
+          'Parameterized Test',
+          parameterizedAction,
+        );
         const context: BehaviorTreeContext = {};
 
         tree.execute(context);
@@ -495,10 +523,14 @@ describe('ExtendedBehaviorTree', () => {
         const dynamicCondition = new DynamicConditionNode(
           'dynamic-condition',
           (context, params) => context.value > params.threshold,
-          { threshold: 100 }
+          { threshold: 100 },
         );
 
-        const tree = new BehaviorTree('dynamic-condition-test', 'Dynamic Condition Test', dynamicCondition);
+        const tree = new BehaviorTree(
+          'dynamic-condition-test',
+          'Dynamic Condition Test',
+          dynamicCondition,
+        );
 
         let result = tree.execute({ value: 150 });
         expect(result).toBe(BehaviorNodeStatus.SUCCESS); // 150 > 100
@@ -529,7 +561,7 @@ describe('ExtendedBehaviorTree', () => {
       addDynamicActions(root, [
         () => BehaviorNodeStatus.FAILURE,
         () => BehaviorNodeStatus.SUCCESS,
-        () => BehaviorNodeStatus.SUCCESS
+        () => BehaviorNodeStatus.SUCCESS,
       ]);
 
       dynamicTree.setRoot(root);
@@ -544,15 +576,19 @@ describe('ExtendedBehaviorTree', () => {
         const attackSequence = new PriorityNode(`attack-${targetType}`);
 
         if (targetType === 'melee') {
-          attackSequence.addChild(new ActionNode('melee-attack', (ctx) => {
-            ctx.action = 'melee-attack';
-            return BehaviorNodeStatus.SUCCESS;
-          }));
+          attackSequence.addChild(
+            new ActionNode('melee-attack', (ctx) => {
+              ctx.action = 'melee-attack';
+              return BehaviorNodeStatus.SUCCESS;
+            }),
+          );
         } else {
-          attackSequence.addChild(new ActionNode('ranged-attack', (ctx) => {
-            ctx.action = 'ranged-attack';
-            return BehaviorNodeStatus.SUCCESS;
-          }));
+          attackSequence.addChild(
+            new ActionNode('ranged-attack', (ctx) => {
+              ctx.action = 'ranged-attack';
+              return BehaviorNodeStatus.SUCCESS;
+            }),
+          );
         }
 
         return attackSequence;

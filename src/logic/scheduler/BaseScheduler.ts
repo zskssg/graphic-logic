@@ -1,8 +1,4 @@
-import {
-  TimeSchedulerInterface,
-  TaskInterface,
-  SchedulerOptionsInterface
-} from './interfaces';
+import { TimeSchedulerInterface, TaskInterface, SchedulerOptionsInterface } from './interfaces';
 
 /**
  * 基础调度器类
@@ -30,13 +26,17 @@ export class BaseScheduler implements TimeSchedulerInterface {
     this.timeProvider = options?.timeProvider || (() => Date.now());
 
     // 使用setTimeout作为默认动画帧函数，确保平台无关
-    this.requestAnimationFrameFn = options?.requestAnimationFrame || ((callback) => {
-      return setTimeout(() => callback(Date.now()), 16); // 约60fps
-    });
+    this.requestAnimationFrameFn =
+      options?.requestAnimationFrame ||
+      ((callback) => {
+        return setTimeout(() => callback(Date.now()), 16); // 约60fps
+      });
 
-    this.cancelAnimationFrameFn = options?.cancelAnimationFrame || ((id) => {
-      clearTimeout(id);
-    });
+    this.cancelAnimationFrameFn =
+      options?.cancelAnimationFrame ||
+      ((id) => {
+        clearTimeout(id);
+      });
   }
 
   /**
@@ -54,7 +54,7 @@ export class BaseScheduler implements TimeSchedulerInterface {
       id: taskId,
       time: time,
       action: action,
-      once: once
+      once: once,
     };
 
     this.tasks.push(task);
@@ -70,7 +70,7 @@ export class BaseScheduler implements TimeSchedulerInterface {
    */
   public removeTask(id: string): boolean {
     const initialLength = this.tasks.length;
-    this.tasks = this.tasks.filter(task => task.id !== id);
+    this.tasks = this.tasks.filter((task) => task.id !== id);
     this.completedTasks.delete(id);
     return this.tasks.length < initialLength;
   }

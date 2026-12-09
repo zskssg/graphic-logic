@@ -4,7 +4,7 @@ import {
   DecisionNodeInterface,
   ParallelNodeInterface,
   SubprocessNodeInterface,
-  ProcessDefinitionInterface
+  ProcessDefinitionInterface,
 } from './interfaces';
 import { ProcessEngine } from './ProcessEngine';
 
@@ -21,7 +21,7 @@ export abstract class BaseProcessNode implements ProcessNodeInterface {
   constructor(
     public id: string,
     public name: string,
-    public type: 'task' | 'decision' | 'start' | 'end' | 'parallel' | 'subprocess'
+    public type: 'task' | 'decision' | 'start' | 'end' | 'parallel' | 'subprocess',
   ) {}
 
   /**
@@ -125,7 +125,7 @@ export class TaskNode extends BaseProcessNode implements TaskNodeInterface {
     id: string,
     name: string,
     public task: (context: any) => Promise<any> | any,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -163,7 +163,7 @@ export class DecisionNode extends BaseProcessNode implements DecisionNodeInterfa
   constructor(
     id: string,
     name: string,
-    public condition: (context: any) => string | string[]
+    public condition: (context: any) => string | string[],
   ) {
     super(id, name, 'decision');
   }
@@ -203,7 +203,7 @@ export class ParallelNode extends BaseProcessNode implements ParallelNodeInterfa
     id: string,
     name: string,
     public branches: string[],
-    public mergeNodeId: string
+    public mergeNodeId: string,
   ) {
     super(id, name, 'parallel');
   }
@@ -243,7 +243,7 @@ export class SubprocessNode extends BaseProcessNode implements SubprocessNodeInt
     id: string,
     name: string,
     public subprocess: ProcessDefinitionInterface,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'subprocess');
   }

@@ -30,13 +30,13 @@ export class RetryNode extends DecoratorNode {
 
       case BehaviorNodeStatus.FAILURE:
         this.currentRetries++;
-        
-        if (this.currentRetries<= this.maxRetries) {
+
+        if (this.currentRetries <= this.maxRetries) {
           this.child.reset();
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
         }
-        
+
         this.currentRetries = 0;
         this.setStatus(BehaviorNodeStatus.FAILURE);
         return BehaviorNodeStatus.FAILURE;
@@ -109,7 +109,12 @@ export class CircuitBreakerNode extends DecoratorNode {
   private circuitState: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';
   private openTime: number | null = null;
 
-  constructor(id: string, failureThreshold: number, resetTimeout: number, name: string = 'CircuitBreaker') {
+  constructor(
+    id: string,
+    failureThreshold: number,
+    resetTimeout: number,
+    name: string = 'CircuitBreaker',
+  ) {
     super(id, name);
     this.failureThreshold = failureThreshold;
     this.resetTimeout = resetTimeout;
@@ -140,7 +145,7 @@ export class CircuitBreakerNode extends DecoratorNode {
       case 'HALF_OPEN':
         // 尝试执行一次
         const status = this.child.execute(context);
-        
+
         if (status === BehaviorNodeStatus.SUCCESS) {
           this.circuitState = 'CLOSED';
           this.failureCount = 0;
@@ -155,10 +160,10 @@ export class CircuitBreakerNode extends DecoratorNode {
 
       case 'CLOSED':
         const result = this.child.execute(context);
-        
+
         if (result === BehaviorNodeStatus.FAILURE) {
           this.failureCount++;
-          
+
           if (this.failureCount >= this.failureThreshold) {
             this.circuitState = 'OPEN';
             this.openTime = now;
@@ -168,7 +173,7 @@ export class CircuitBreakerNode extends DecoratorNode {
         } else {
           this.failureCount = 0;
         }
-        
+
         this.setStatus(result);
         return result;
     }
@@ -227,14 +232,14 @@ export class DelayedRetryNode extends DecoratorNode {
 
       case BehaviorNodeStatus.FAILURE:
         this.currentRetries++;
-        
+
         if (this.currentRetries <= this.maxRetries) {
           this.retryTime = now + this.delay;
           this.child.reset();
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
         }
-        
+
         this.currentRetries = 0;
         this.retryTime = null;
         this.setStatus(BehaviorNodeStatus.FAILURE);
@@ -277,7 +282,7 @@ export class CounterNode extends DecoratorNode {
     }
 
     const status = this.child.execute(context);
-    
+
     if (status === BehaviorNodeStatus.SUCCESS) {
       this.counter++;
     }

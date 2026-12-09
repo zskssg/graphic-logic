@@ -15,7 +15,7 @@ export class LogicGate {
     this._type = type;
     this._inputs = Array.from({ length: inputCount }, (_, index) => ({
       value: false,
-      name: `input${index + 1}`
+      name: `input${index + 1}`,
     }));
     this._outputs = [{ value: false, name: 'output' }];
   }
@@ -59,7 +59,7 @@ export class LogicGate {
    * @throws 当找不到指定名称的输入时抛出错误
    */
   public setInputByName(name: string, value: boolean): void {
-    const index = this._inputs.findIndex(input => input.name === name);
+    const index = this._inputs.findIndex((input) => input.name === name);
     if (index === -1) {
       throw new Error(`Input with name "${name}" not found`);
     }
@@ -90,7 +90,7 @@ export class LogicGate {
    * @throws 当找不到指定名称的输出时抛出错误
    */
   public getOutputByName(name: string): boolean {
-    const output = this._outputs.find(output => output.name === name);
+    const output = this._outputs.find((o) => o.name === name);
     if (!output) {
       throw new Error(`Output with name "${name}" not found`);
     }
@@ -99,15 +99,15 @@ export class LogicGate {
 
   /** 更新输出值（内部方法） */
   private updateOutput(): void {
-    const inputValues = this._inputs.map(input => input.value);
+    const inputValues = this._inputs.map((input) => input.value);
     let result: boolean;
 
     switch (this._type) {
       case 'AND':
-        result = inputValues.every(value => value);
+        result = inputValues.every((value) => value);
         break;
       case 'OR':
-        result = inputValues.some(value => value);
+        result = inputValues.some((value) => value);
         break;
       case 'NOT':
         if (inputValues.length !== 1) {
@@ -116,10 +116,10 @@ export class LogicGate {
         result = !inputValues[0];
         break;
       case 'NAND':
-        result = !inputValues.every(value => value);
+        result = !inputValues.every((value) => value);
         break;
       case 'NOR':
-        result = !inputValues.some(value => value);
+        result = !inputValues.some((value) => value);
         break;
       case 'XOR':
         if (inputValues.length !== 2) {
@@ -171,7 +171,7 @@ export class LogicGate {
    * @returns 字符串表示
    */
   public toString(): string {
-    const inputValues = this._inputs.map(input => input.value ? '1' : '0').join(',');
+    const inputValues = this._inputs.map((input) => (input.value ? '1' : '0')).join(',');
     const output = this._outputs[0];
     const outputValue = output ? (output.value ? '1' : '0') : '0';
     return `${this._type}(${inputValues}) -> ${outputValue}`;

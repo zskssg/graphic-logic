@@ -24,7 +24,7 @@ export class BehaviorTree implements BehaviorTreeInterface {
   constructor(
     public id: string,
     public name: string,
-    root?: BehaviorNodeInterface
+    root?: BehaviorNodeInterface,
   ) {
     this.root = root || new SuccessNode('default-root');
   }
@@ -106,7 +106,7 @@ export class BehaviorTree implements BehaviorTreeInterface {
       id: this.id,
       name: this.name,
       status: this.status,
-      hasRoot: this.root !== undefined
+      hasRoot: this.root !== undefined,
     };
   }
 
@@ -128,7 +128,7 @@ export class BehaviorTree implements BehaviorTreeInterface {
         id: node.id,
         name: node.name,
         type: node.type,
-        status: node.getStatus()
+        status: node.getStatus(),
       };
 
       // 处理组合节点
@@ -148,7 +148,7 @@ export class BehaviorTree implements BehaviorTreeInterface {
       id: this.id,
       name: this.name,
       status: this.status,
-      root: serializeNode(this.root)
+      root: serializeNode(this.root),
     };
   }
 

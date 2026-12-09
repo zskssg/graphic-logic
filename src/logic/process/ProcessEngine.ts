@@ -1,7 +1,7 @@
 import {
   ProcessEngineInterface,
   ProcessDefinitionInterface,
-  ProcessInstanceInterface
+  ProcessInstanceInterface,
 } from './interfaces';
 import { ProcessInstance } from './ProcessInstance';
 
@@ -31,7 +31,7 @@ export class ProcessEngine implements ProcessEngineInterface {
   public registerProcess(definition: ProcessDefinitionInterface): void {
     // 验证流程定义
     definition.validate();
-    
+
     // 注册流程
     this.processes.set(definition.id, definition);
   }
@@ -50,7 +50,7 @@ export class ProcessEngine implements ProcessEngineInterface {
 
     const instanceId = `instance_${processId}_${++this.instanceCounter}`;
     const instance = new ProcessInstance(instanceId, definition, context);
-    
+
     this.instances.set(instanceId, instance);
     return instance;
   }
@@ -106,7 +106,7 @@ export class ProcessEngine implements ProcessEngineInterface {
    */
   public removeProcess(processId: string): void {
     this.processes.delete(processId);
-    
+
     // 移除相关的实例
     this.instances.forEach((instance, instanceId) => {
       if (instance.definition.id === processId) {

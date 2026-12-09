@@ -124,13 +124,13 @@ describe('LogicGate', () => {
   it('should connect gates together', () => {
     const gate1 = new LogicGate('AND');
     const gate2 = new LogicGate('OR');
-    
+
     gate1.setInput(0, true);
     gate1.setInput(1, true);
-    
+
     gate1.connectTo(gate2, 0, 0);
     gate2.setInput(1, false);
-    
+
     expect(gate2.getOutput()).toBe(true);
   });
 
@@ -138,7 +138,7 @@ describe('LogicGate', () => {
     const gate1 = new LogicGate('AND');
     gate1.setInput(0, true);
     gate1.setInput(1, true);
-    
+
     const gate2 = gate1.clone();
     expect(gate2).not.toBe(gate1);
     expect(gate2.type).toBe('AND');

@@ -2,7 +2,7 @@ import { Point } from '../../geometry/Point';
 import { Rectangle } from '../../geometry/Rectangle';
 import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
-/** 
+/**
  * 线段图形生成器
  * 用于生成直线上均匀分布的点集合
  * 支持自定义起点、终点和点数
@@ -17,7 +17,7 @@ export class LineShapeGenerator implements ShapeGeneratorInterface {
   constructor(
     private startPoint: Point,
     private endPoint: Point,
-    private pointCount: number = 10
+    private pointCount: number = 10,
   ) {
     this.pointCount = Math.max(2, this.pointCount);
   }

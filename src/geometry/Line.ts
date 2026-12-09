@@ -22,10 +22,7 @@ export class Line {
 
   /** 获取线段中点 */
   public get midpoint(): Point {
-    return new Point(
-      (this.start.x + this.end.x) / 2,
-      (this.start.y + this.end.y) / 2
-    );
+    return new Point((this.start.x + this.end.x) / 2, (this.start.y + this.end.y) / 2);
   }
 
   /** 获取线段斜率（垂直时返回undefined） */
@@ -62,10 +59,7 @@ export class Line {
     const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denominator;
 
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
-      return new Point(
-        x1 + t * (x2 - x1),
-        y1 + t * (y2 - y1)
-      );
+      return new Point(x1 + t * (x2 - x1), y1 + t * (y2 - y1));
     }
 
     return null;
@@ -77,18 +71,24 @@ export class Line {
    * @returns 是否在线段上
    */
   public contains(point: Point): boolean {
-    const crossProduct = (point.y - this.start.y) * (this.end.x - this.start.x) - (point.x - this.start.x) * (this.end.y - this.start.y);
+    const crossProduct =
+      (point.y - this.start.y) * (this.end.x - this.start.x) -
+      (point.x - this.start.x) * (this.end.y - this.start.y);
 
     if (Math.abs(crossProduct) > 1e-10) {
       return false;
     }
 
-    const dotProduct = (point.x - this.start.x) * (this.end.x - this.start.x) + (point.y - this.start.y) * (this.end.y - this.start.y);
+    const dotProduct =
+      (point.x - this.start.x) * (this.end.x - this.start.x) +
+      (point.y - this.start.y) * (this.end.y - this.start.y);
     if (dotProduct < 0) {
       return false;
     }
 
-    const squaredLength = (this.end.x - this.start.x) * (this.end.x - this.start.x) + (this.end.y - this.start.y) * (this.end.y - this.start.y);
+    const squaredLength =
+      (this.end.x - this.start.x) * (this.end.x - this.start.x) +
+      (this.end.y - this.start.y) * (this.end.y - this.start.y);
     if (dotProduct > squaredLength) {
       return false;
     }

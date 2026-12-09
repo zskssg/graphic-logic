@@ -3,7 +3,13 @@ import { Rectangle } from '../geometry/Rectangle';
 
 /** 点变换接口 */
 export interface Transformation {
-  apply(point: Point, frame: number, totalFrames: number, pointIndex?: number, totalPoints?: number): Point;
+  apply(
+    point: Point,
+    frame: number,
+    totalFrames: number,
+    pointIndex?: number,
+    totalPoints?: number,
+  ): Point;
 }
 
 /** 图形生成器接口 */

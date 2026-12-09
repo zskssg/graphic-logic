@@ -7,12 +7,12 @@ export enum EasingFunction {
   EASE_IN = 'easeIn',
   EASE_OUT = 'easeOut',
   EASE_IN_OUT = 'easeInOut',
-  BOUNCE = 'bounce'
+  BOUNCE = 'bounce',
 }
 
 /** 带缓动的变换基类 */
 export abstract class EasedTransformation implements TransformationInterface {
-  constructor(private easing: EasingFunction = EasingFunction.LINEAR) { }
+  constructor(private easing: EasingFunction = EasingFunction.LINEAR) {}
 
   protected getProgress(frame: number, totalFrames: number): number {
     const linearProgress = frame / totalFrames;
@@ -44,5 +44,11 @@ export abstract class EasedTransformation implements TransformationInterface {
     }
   }
 
-  public abstract apply(point: Point, frame: number, totalFrames: number, _pointIndex?: number, _totalPoints?: number): Point;
+  public abstract apply(
+    point: Point,
+    frame: number,
+    totalFrames: number,
+    _pointIndex?: number,
+    _totalPoints?: number,
+  ): Point;
 }

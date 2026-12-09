@@ -18,7 +18,7 @@ export class LoopNode extends BaseProcessNode {
     name: string,
     private condition: (context: any) => boolean,
     private bodyNodeId: string,
-    private exitNodeId: string
+    private exitNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -59,7 +59,7 @@ export class ContinueNode extends BaseProcessNode {
   constructor(
     id: string,
     name: string,
-    private loopNodeId: string
+    private loopNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -107,7 +107,7 @@ export class ForEachNode extends BaseProcessNode {
     private collectionKey: string,
     private itemKey: string,
     private bodyNodeId: string,
-    private exitNodeId: string
+    private exitNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -119,17 +119,17 @@ export class ForEachNode extends BaseProcessNode {
    */
   public execute(context: any): any {
     const collection = context[this.collectionKey] || [];
-    
-    if (this.currentIndex< collection.length) {
+
+    if (this.currentIndex < collection.length) {
       context[this.itemKey] = collection[this.currentIndex];
       context['forEachIndex'] = this.currentIndex;
       context['forEachTotal'] = collection.length;
     }
-    
+
     return {
       forEach: 'evaluated',
       index: this.currentIndex,
-      total: collection.length
+      total: collection.length,
     };
   }
 
@@ -141,7 +141,7 @@ export class ForEachNode extends BaseProcessNode {
    */
   public getNextNodeId(context: any, _result?: any): string {
     const collection = context[this.collectionKey] || [];
-    return this.currentIndex< collection.length ? this.bodyNodeId : this.exitNodeId;
+    return this.currentIndex < collection.length ? this.bodyNodeId : this.exitNodeId;
   }
 
   /**
@@ -173,7 +173,7 @@ export class ForEachContinueNode extends BaseProcessNode {
   constructor(
     id: string,
     name: string,
-    private forEachNodeId: string
+    private forEachNodeId: string,
   ) {
     super(id, name, 'task');
   }

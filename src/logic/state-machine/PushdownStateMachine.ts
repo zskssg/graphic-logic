@@ -19,7 +19,7 @@ export class PushdownStateMachine extends BaseStateMachine {
 
     // 清空栈并添加初始状态
     this.stateStack = [initialStateName];
-    
+
     // 进入初始状态
     const initialState = this.states.get(initialStateName);
     if (initialState) {
@@ -60,7 +60,7 @@ export class PushdownStateMachine extends BaseStateMachine {
       throw new Error(`State "${stateName}" not found`);
     }
 
-    if (this.stateStack.length >0) {
+    if (this.stateStack.length > 0) {
       // 退出当前状态
       const currentStateName = this.stateStack.pop()!;
       const currentState = this.states.get(currentStateName);
@@ -103,7 +103,7 @@ export class PushdownStateMachine extends BaseStateMachine {
    * 弹出状态（返回上一个状态）
    */
   public popState(): void {
-    if (this.stateStack.length<= 1) {
+    if (this.stateStack.length <= 1) {
       throw new Error('Cannot pop from empty state stack');
     }
 

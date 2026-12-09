@@ -6,7 +6,7 @@ import { CocosScheduler } from './CocosScheduler';
  * 用于创建和管理时间调度器实例
  */
 export class SchedulerManager {
-  private static instances: Map<string, BaseScheduler>= new Map();
+  private static instances: Map<string, BaseScheduler> = new Map();
 
   /**
    * 获取或创建调度器实例
@@ -50,7 +50,7 @@ export class SchedulerManager {
    * 清理所有调度器实例
    */
   public static clear(): void {
-    this.instances.forEach(scheduler => scheduler.stop());
+    this.instances.forEach((scheduler) => scheduler.stop());
     this.instances.clear();
   }
 }

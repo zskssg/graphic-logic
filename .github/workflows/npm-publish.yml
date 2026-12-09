@@ -53,6 +53,11 @@ jobs:
           # 尝试 npm ci，失败时回退到 npm install
           npm ci || (echo "npm ci failed, trying npm install..." && npm install)
       
+      - name: Lint and format check
+        run: |
+          npm run lint:ci
+          npm run format:check
+      
       - name: Run tests
         run: npm test
       

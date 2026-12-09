@@ -11,6 +11,8 @@
 | 构建工具 | tsup（CJS + ESM + d.ts，target ES2020，开启 minify / treeshake / sourcemap） |
 | 测试框架 | Vitest 4 |
 | 类型系统 | TypeScript 6，strict 全开 |
+| 代码检查 | oxlint 1.97（`.oxlintrc.json`） |
+| 代码格式 | oxfmt 0.82（`.oxfmtrc.json`） |
 
 ## 常用命令
 
@@ -20,9 +22,15 @@
 | `pnpm dev` | tsup watch 构建 |
 | `pnpm build` | 生产构建，输出到 `dist/` |
 | `pnpm test` | Vitest 单次运行 |
+| `pnpm test:run` | Vitest 强制单次运行（`check` 使用） |
 | `pnpm test:watch` | Vitest watch |
 | `pnpm typecheck` | 按 `tsconfig.json` 检查 `src/` |
 | `pnpm typecheck:test` | 按 `tsconfig.test.json` 检查 `test/` |
+| `pnpm lint` | oxlint 规则检查 |
+| `pnpm lint:fix` | oxlint 自动修复 |
+| `pnpm format` | oxfmt 格式化 `src`、`test`、`tsup.config.ts` |
+| `pnpm format:check` | 格式校验，CI 使用 |
+| `pnpm check` | lint + format + typecheck + test |
 
 ## 模块职责
 

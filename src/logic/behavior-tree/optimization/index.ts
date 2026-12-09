@@ -77,13 +77,13 @@ export class ContextPool {
    */
   release(context: any): void {
     // 清理上下文数据
-    Object.keys(context).forEach(key => {
+    Object.keys(context).forEach((key) => {
       const value = context[key];
       if (value && typeof value === 'object') {
         if (Array.isArray(value)) {
           value.length = 0;
         } else {
-          Object.keys(value).forEach(subKey => {
+          Object.keys(value).forEach((subKey) => {
             delete value[subKey];
           });
         }
@@ -355,7 +355,7 @@ export class PerformanceMonitor {
         averageExecutionTime: avgTime,
         totalExecutions,
         maxExecutionTime: Math.max(...times),
-        minExecutionTime: Math.min(...times)
+        minExecutionTime: Math.min(...times),
       };
     });
 

@@ -1,7 +1,7 @@
 import {
   ProcessInstanceInterface,
   ProcessDefinitionInterface,
-  ProcessHistoryItem
+  ProcessHistoryItem,
 } from './interfaces';
 
 /**
@@ -37,7 +37,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
   constructor(
     public id: string,
     public definition: ProcessDefinitionInterface,
-    public context: any = {}
+    public context: any = {},
   ) {}
 
   /**
@@ -48,13 +48,15 @@ export class ProcessInstance implements ProcessInstanceInterface {
     try {
       this.status = 'running';
       this.currentNodeId = this.definition.startNodeId;
-      
+
       await this.executeNode(this.currentNodeId);
-      
+
       return this.context;
     } catch (error) {
       this.status = 'failed';
-      this.addHistory(this.currentNodeId || '', 'error', { error: error instanceof Error ? error.message : error });
+      this.addHistory(this.currentNodeId || '', 'error', {
+        error: error instanceof Error ? error.message : error,
+      });
       throw error;
     }
   }
@@ -80,9 +82,9 @@ export class ProcessInstance implements ProcessInstanceInterface {
     try {
       // 执行节点
       const result = await node.execute(this.context);
-      
+
       this.addHistory(nodeId, 'exit', { result });
-      
+
       // 处理特殊节点类型
       if (node.type === 'task') {
         // 处理ForEachContinueNode
@@ -93,10 +95,10 @@ export class ProcessInstance implements ProcessInstanceInterface {
           }
         }
       }
-      
+
       // 获取下一个节点ID
       const nextNodeId = node.getNextNodeId(this.context, result);
-      
+
       if (nextNodeId === null) {
         // 流程结束
         this.status = 'completed';
@@ -106,7 +108,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
 
       if (Array.isArray(nextNodeId)) {
         // 并行执行多个节点
-        await Promise.all(nextNodeId.map(id => this.executeNode(id)));
+        await Promise.all(nextNodeId.map((id) => this.executeNode(id)));
       } else {
         // 串行执行下一个节点
         this.currentNodeId = nextNodeId;
@@ -147,7 +149,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
       nodeId,
       nodeName: node?.name || nodeId,
       event,
-      data
+      data,
     });
   }
 }

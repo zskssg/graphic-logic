@@ -5,7 +5,7 @@ import {
   ConditionalScheduler,
   DynamicScheduler,
   QueueScheduler,
-  TimeTravelScheduler
+  TimeTravelScheduler,
 } from '../../../src/logic/scheduler';
 
 describe('Scheduler Comprehensive Tests', () => {
@@ -17,14 +17,14 @@ describe('Scheduler Comprehensive Tests', () => {
   beforeEach(() => {
     mockTime = 0;
     tickCallback = null;
-    
+
     mockRequestAnimationFrame = vi.fn((callback) => {
       tickCallback = callback;
       return 1;
     });
-    
+
     mockCancelAnimationFrame = vi.fn();
-    
+
     vi.useFakeTimers();
   });
 
@@ -37,7 +37,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new PriorityScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -58,7 +58,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new PriorityScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -81,7 +81,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new GroupScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       expect(scheduler.getGroups()).toEqual([]);
@@ -93,7 +93,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new GroupScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -117,31 +117,31 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new ConditionalScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action = vi.fn(() => counter++);
 
-      scheduler.addTask(1000, action, 'conditional-task', false, () => counter< 3);
+      scheduler.addTask(1000, action, 'conditional-task', false, () => counter < 3);
 
       scheduler.start();
       mockTime = 1000;
-      
+
       // 第一次触发
       tickCallback?.(mockTime);
       expect(action).toHaveBeenCalledTimes(1);
       expect(counter).toBe(1);
-      
+
       // 第二次触发
       tickCallback?.(mockTime);
       expect(action).toHaveBeenCalledTimes(2);
       expect(counter).toBe(2);
-      
+
       // 第三次触发
       tickCallback?.(mockTime);
       expect(action).toHaveBeenCalledTimes(3);
       expect(counter).toBe(3);
-      
+
       // 第四次触发，条件不满足
       tickCallback?.(mockTime);
       expect(action).toHaveBeenCalledTimes(3);
@@ -150,11 +150,11 @@ describe('Scheduler Comprehensive Tests', () => {
   });
 
   describe('DynamicScheduler - Advanced Updates', () => {
-    it('should handle multiple updates to the same task', () =>{
+    it('should handle multiple updates to the same task', () => {
       const scheduler = new DynamicScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -167,7 +167,7 @@ describe('Scheduler Comprehensive Tests', () => {
 
       // 第一次更新
       scheduler.updateTask(taskId, { time: 2000, action: action2 });
-      
+
       // 第二次更新
       scheduler.updateTask(taskId, { time: 3000, action: action3 });
 
@@ -195,7 +195,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new DynamicScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action = vi.fn();
@@ -226,7 +226,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new QueueScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       expect(scheduler.getQueues()).toEqual([]);
@@ -240,7 +240,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new QueueScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -260,7 +260,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new QueueScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const action1 = vi.fn();
@@ -285,16 +285,19 @@ describe('Scheduler Comprehensive Tests', () => {
 
   describe('TimeTravelScheduler - State Management', () => {
     it('should handle state limits', () => {
-      const scheduler = new TimeTravelScheduler({
-        timeProvider: () => mockTime,
-        requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
-      }, 3); // 最大保存3个状态
+      const scheduler = new TimeTravelScheduler(
+        {
+          timeProvider: () => mockTime,
+          requestAnimationFrame: mockRequestAnimationFrame,
+          cancelAnimationFrame: mockCancelAnimationFrame,
+        },
+        3,
+      ); // 最大保存3个状态
 
       scheduler.start();
 
       // 保存多个状态
-      for (let i = 0; i< 5; i++) {
+      for (let i = 0; i < 5; i++) {
         mockTime += 1000;
         tickCallback?.(mockTime);
         scheduler.saveState();
@@ -307,7 +310,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new TimeTravelScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       scheduler.start();
@@ -328,7 +331,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new TimeTravelScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       scheduler.start();
@@ -346,7 +349,7 @@ describe('Scheduler Comprehensive Tests', () => {
       const scheduler = new QueueScheduler({
         timeProvider: () => mockTime,
         requestAnimationFrame: mockRequestAnimationFrame,
-        cancelAnimationFrame: mockCancelAnimationFrame
+        cancelAnimationFrame: mockCancelAnimationFrame,
       });
 
       const timeAction = vi.fn();

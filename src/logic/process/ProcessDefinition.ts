@@ -1,7 +1,4 @@
-import {
-  ProcessDefinitionInterface,
-  ProcessNodeInterface
-} from './interfaces';
+import { ProcessDefinitionInterface, ProcessNodeInterface } from './interfaces';
 
 /**
  * 流程定义类
@@ -21,7 +18,7 @@ export class ProcessDefinition implements ProcessDefinitionInterface {
   constructor(
     public id: string,
     public name: string,
-    public startNodeId: string
+    public startNodeId: string,
   ) {}
 
   /**
@@ -59,7 +56,7 @@ export class ProcessDefinition implements ProcessDefinitionInterface {
     }
 
     // 检查是否有结束节点
-    const hasEndNode = Array.from(this.nodes.values()).some(node => node.type === 'end');
+    const hasEndNode = Array.from(this.nodes.values()).some((node) => node.type === 'end');
     if (!hasEndNode) {
       throw new Error('No end node found in process definition');
     }

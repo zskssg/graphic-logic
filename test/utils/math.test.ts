@@ -13,7 +13,7 @@ import {
   randomInt,
   roundToPrecision,
   isPointInCircle,
-  isPointInRectangle
+  isPointInRectangle,
 } from '../../src/utils/math';
 
 describe('math utilities', () => {

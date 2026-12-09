@@ -3,7 +3,7 @@ import {
   HierarchicalStateMachine,
   PushdownStateMachine,
   HierarchicalStateInterface,
-  AlwaysTrueCondition
+  AlwaysTrueCondition,
 } from '../../../src/logic/state-machine';
 
 // 测试状态类
@@ -14,7 +14,11 @@ class TestState implements HierarchicalStateInterface {
   public updateCount: number = 0;
   public children: string[] = [];
 
-  constructor(public name: string, public parent: string, public defaultChild: string) { }
+  constructor(
+    public name: string,
+    public parent: string,
+    public defaultChild: string,
+  ) {}
 
   enter(context: any): void {
     this.enterCalled = true;
@@ -55,7 +59,7 @@ describe('Advanced State Machines', () => {
         enterState: '',
         exitState: '',
         updateState: '',
-        deltaTime: 0
+        deltaTime: 0,
       };
 
       stateMachine = new HierarchicalStateMachine(context);
@@ -133,7 +137,7 @@ describe('Advanced State Machines', () => {
       stateMachine.addTransition({
         from: 'Child',
         to: 'Sibling',
-        condition: new AlwaysTrueCondition()
+        condition: new AlwaysTrueCondition(),
       });
 
       // 更新应该触发转换
@@ -157,7 +161,7 @@ describe('Advanced State Machines', () => {
         enterState: '',
         exitState: '',
         updateState: '',
-        deltaTime: 0
+        deltaTime: 0,
       };
 
       stateMachine = new PushdownStateMachine(context);
@@ -269,7 +273,7 @@ describe('Advanced State Machines', () => {
       stateMachine.addTransition({
         from: 'StateB',
         to: 'StateC',
-        condition: new AlwaysTrueCondition()
+        condition: new AlwaysTrueCondition(),
       });
 
       stateMachine.update(0.016);

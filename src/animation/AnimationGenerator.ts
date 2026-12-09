@@ -1,12 +1,16 @@
 import { Point } from '../geometry/Point';
-import { ShapeGenerator, Transformation, AnimationGenerator as AnimationGeneratorInterface } from './interfaces';
+import {
+  ShapeGenerator,
+  Transformation,
+  AnimationGenerator as AnimationGeneratorInterface,
+} from './interfaces';
 
 /** 帧动画生成器 */
 export class FrameByFrameAnimationGenerator implements AnimationGeneratorInterface {
   constructor(
     private shapeGenerator: ShapeGenerator,
-    private transformations: Transformation[]
-  ) { }
+    private transformations: Transformation[],
+  ) {}
 
   public generateFrames(totalFrames: number): Point[][] {
     const initialPoints = this.shapeGenerator.generatePoints();
@@ -23,7 +27,7 @@ export class FrameByFrameAnimationGenerator implements AnimationGeneratorInterfa
             frame,
             totalFrames,
             pointIndex,
-            totalPoints
+            totalPoints,
           );
         }
 
@@ -41,8 +45,8 @@ export class FrameByFrameAnimationGenerator implements AnimationGeneratorInterfa
 export class LazyFrameAnimationGenerator {
   constructor(
     private shapeGenerator: ShapeGenerator,
-    private transformations: Transformation[]
-  ) { }
+    private transformations: Transformation[],
+  ) {}
 
   public generateFrame(frame: number, totalFrames: number): Point[] {
     const initialPoints = this.shapeGenerator.generatePoints();
@@ -57,7 +61,7 @@ export class LazyFrameAnimationGenerator {
           frame,
           totalFrames,
           pointIndex,
-          totalPoints
+          totalPoints,
         );
       }
 

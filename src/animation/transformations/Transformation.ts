@@ -7,12 +7,12 @@ export enum EasingFunction {
   EASE_IN = 'easeIn',
   EASE_OUT = 'easeOut',
   EASE_IN_OUT = 'easeInOut',
-  BOUNCE = 'bounce'
+  BOUNCE = 'bounce',
 }
 
 /** 带缓动的变换基类 */
 export abstract class EasedTransformation implements TransformationInterface {
-  constructor(private easing: EasingFunction = EasingFunction.LINEAR) { }
+  constructor(private easing: EasingFunction = EasingFunction.LINEAR) {}
 
   protected getProgress(frame: number, totalFrames: number): number {
     const linearProgress = frame / totalFrames;
@@ -52,17 +52,14 @@ export class TranslateTransformation extends EasedTransformation {
   constructor(
     private dx: number,
     private dy: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
 
   public apply(point: Point, frame: number, totalFrames: number): Point {
     const progress = this.getProgress(frame, totalFrames);
-    return new Point(
-      point.x + this.dx * progress,
-      point.y + this.dy * progress
-    );
+    return new Point(point.x + this.dx * progress, point.y + this.dy * progress);
   }
 }
 
@@ -71,7 +68,7 @@ export class RotateTransformation extends EasedTransformation {
   constructor(
     private center: Point,
     private angle: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -86,10 +83,7 @@ export class RotateTransformation extends EasedTransformation {
     const cos = Math.cos(currentAngle);
     const sin = Math.sin(currentAngle);
 
-    return new Point(
-      this.center.x + dx * cos - dy * sin,
-      this.center.y + dx * sin + dy * cos
-    );
+    return new Point(this.center.x + dx * cos - dy * sin, this.center.y + dx * sin + dy * cos);
   }
 }
 
@@ -99,7 +93,7 @@ export class ScaleTransformation extends EasedTransformation {
     private center: Point,
     private scaleX: number,
     private scaleY: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -112,14 +106,11 @@ export class ScaleTransformation extends EasedTransformation {
     const dx = point.x - this.center.x;
     const dy = point.y - this.center.y;
 
-    return new Point(
-      this.center.x + dx * scaleX,
-      this.center.y + dy * scaleY
-    );
+    return new Point(this.center.x + dx * scaleX, this.center.y + dy * scaleY);
   }
 }
 
-/** 
+/**
  * 半径变换类
  * 用于实现圆形的动态半径变化效果
  * 通过保持角度不变，只改变半径来实现平滑的放大缩小效果
@@ -136,7 +127,7 @@ export class RadiusTransformation extends EasedTransformation {
     private center: Point,
     private startRadius: number,
     private endRadius: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -163,7 +154,7 @@ export class RadiusTransformation extends EasedTransformation {
     // 根据新半径和原角度计算新位置
     return new Point(
       this.center.x + currentRadius * Math.cos(angle),
-      this.center.y + currentRadius * Math.sin(angle)
+      this.center.y + currentRadius * Math.sin(angle),
     );
   }
 }
@@ -173,7 +164,7 @@ export class WaveTransformation extends EasedTransformation {
   constructor(
     private amplitude: number,
     private frequency: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -191,7 +182,7 @@ export class BounceTransformation extends EasedTransformation {
   constructor(
     private amplitude: number,
     private frequency: number,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -209,7 +200,7 @@ export class LinearTransformation extends EasedTransformation {
   constructor(
     private startPoint: Point,
     private endPoint: Point,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
   }
@@ -228,7 +219,7 @@ export class LinearTransformation extends EasedTransformation {
     // 线性插值计算新位置
     return new Point(
       this.startPoint.x + dx + targetDx * progress,
-      this.startPoint.y + dy + targetDy * progress
+      this.startPoint.y + dy + targetDy * progress,
     );
   }
 }
@@ -239,7 +230,7 @@ export class WaveSpreadTransformation extends EasedTransformation {
     private center: Point,
     private maxRadius: number,
     private frequency: number = 2,
-    easing: EasingFunction = EasingFunction.EASE_OUT
+    easing: EasingFunction = EasingFunction.EASE_OUT,
   ) {
     super(easing);
   }
@@ -267,16 +258,13 @@ export class WaveSpreadTransformation extends EasedTransformation {
     const spreadDistance = waveIntensity * (distance / this.maxRadius);
 
     // 计算新位置
-    return new Point(
-      point.x + unitX * spreadDistance,
-      point.y + unitY * spreadDistance
-    );
+    return new Point(point.x + unitX * spreadDistance, point.y + unitY * spreadDistance);
   }
 }
 
 /** 组合变换 */
 export class CompositeTransformation implements TransformationInterface {
-  constructor(private transformations: TransformationInterface[]) { }
+  constructor(private transformations: TransformationInterface[]) {}
 
   public apply(point: Point, frame: number, totalFrames: number): Point {
     let result = point;

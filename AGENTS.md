@@ -34,7 +34,7 @@
 4. **不许"改测试让它过"**：测试预期代表既有契约；只有需求变更时才调整，并在提交说明中写明原因。
 5. **不擅自改视觉样式**：`examples/` 下的页面结构、样式与布局是既定 UI，除任务明确要求外不得调整。
 6. **不引入新依赖**：确有必要时，先说明用途、体积影响与替代方案。
-7. **改完必须自检**：`pnpm typecheck && pnpm test` 通过；涉及构建或导出时再跑 `pnpm build`。
+7. **改完必须自检**：`pnpm check` 通过（lint + 格式 + 类型 + 测试）；涉及构建或导出时再跑 `pnpm build`。
 8. **不提交产物**：`dist/`、`node_modules/`、`.env`、日志与临时文件不得进入提交。
 
 ## 常用命令
@@ -47,6 +47,11 @@ pnpm test             # Vitest 单次运行
 pnpm test:watch       # Vitest watch
 pnpm typecheck        # 源码类型检查
 pnpm typecheck:test   # 测试类型检查
+pnpm lint             # oxlint 规则检查
+pnpm lint:fix         # oxlint 自动修复
+pnpm format           # oxfmt 格式化
+pnpm format:check     # 格式校验
+pnpm check            # 提交前完整校验（lint + format + typecheck + test）
 ```
 
 ## 目录地图

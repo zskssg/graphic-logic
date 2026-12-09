@@ -20,9 +20,16 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "test": "vitest",
+    "test:run": "vitest run",
     "test:watch": "vitest --watch",
     "typecheck": "tsc --noEmit",
-    "typecheck:test": "tsc --noEmit --project tsconfig.test.json"
+    "typecheck:test": "tsc --noEmit --project tsconfig.test.json",
+    "lint": "oxlint src test",
+    "lint:fix": "oxlint src test --fix",
+    "lint:ci": "oxlint src test --deny-warnings",
+    "format": "oxfmt src test tsup.config.ts",
+    "format:check": "oxfmt --check src test tsup.config.ts",
+    "check": "pnpm lint:ci && pnpm format:check && pnpm typecheck && pnpm test:run"
   },
   "keywords": [
     "typescript",
@@ -37,6 +44,8 @@
   "packageManager": "pnpm@10.30.3",
   "devDependencies": {
     "@types/node": "^25.5.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "tsup": "^8.5.1",
     "typescript": "^6.0.2",
     "vitest": "^4.1.2"

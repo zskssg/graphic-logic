@@ -32,7 +32,7 @@ export class TaskQueue {
    * @param id 任务ID
    */
   public removeTask(id: string): void {
-    this.tasks = this.tasks.filter(task => task.id !== id);
+    this.tasks = this.tasks.filter((task) => task.id !== id);
   }
 
   /**
@@ -53,8 +53,8 @@ export class TaskQueue {
     this.isProcessing = true;
 
     // 查找第一个未完成的任务
-    const nextTask = this.tasks.find(task => !completedTasks.has(task.id));
-    
+    const nextTask = this.tasks.find((task) => !completedTasks.has(task.id));
+
     if (nextTask) {
       try {
         nextTask.action();
@@ -74,7 +74,7 @@ export class TaskQueue {
  */
 export class QueueScheduler extends BaseScheduler {
   protected override tasks: QueueTaskInterface[] = [];
-  private queues: Map<string, TaskQueue>= new Map();
+  private queues: Map<string, TaskQueue> = new Map();
 
   /**
    * 添加队列任务
@@ -85,31 +85,31 @@ export class QueueScheduler extends BaseScheduler {
    * @returns 任务ID
    */
   public addQueueTask(
-    queue: string, 
-    action: () => void, 
+    queue: string,
+    action: () => void,
     id?: string,
-    position: number = Date.now()
+    position: number = Date.now(),
   ): string {
     const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+
     const task: QueueTaskInterface = {
       id: taskId,
       time: 0, // 队列任务忽略时间，按顺序执行
       action: action,
       once: true, // 队列任务只执行一次
       queue: queue,
-      position: position
+      position: position,
     };
 
     this.tasks.push(task);
-    
+
     // 获取或创建队列
     if (!this.queues.has(queue)) {
       this.queues.set(queue, new TaskQueue(queue));
     }
-    
+
     this.queues.get(queue)!.addTask(task);
-    
+
     return taskId;
   }
 
@@ -128,7 +128,7 @@ export class QueueScheduler extends BaseScheduler {
    * 处理所有队列
    */
   public processAllQueues(): void {
-    this.queues.forEach(queue => {
+    this.queues.forEach((queue) => {
       queue.processTasks(this.completedTasks);
     });
   }
@@ -147,7 +147,7 @@ export class QueueScheduler extends BaseScheduler {
    * @returns 任务数组
    */
   public getQueueTasks(queue: string): QueueTaskInterface[] {
-    return this.tasks.filter(task => task.queue === queue);
+    return this.tasks.filter((task) => task.queue === queue);
   }
 
   /**
@@ -155,7 +155,7 @@ export class QueueScheduler extends BaseScheduler {
    * @param queue 队列名称
    */
   public removeQueue(queue: string): void {
-    this.tasks = this.tasks.filter(task => task.queue !== queue);
+    this.tasks = this.tasks.filter((task) => task.queue !== queue);
     this.queues.delete(queue);
   }
 

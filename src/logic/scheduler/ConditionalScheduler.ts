@@ -30,25 +30,25 @@ export class ConditionalScheduler extends BaseScheduler {
    * @returns 任务ID
    */
   public override addTask(
-    time: number, 
-    action: () => void, 
-    id?: string, 
+    time: number,
+    action: () => void,
+    id?: string,
     once: boolean = true,
-    condition?: ConditionFunction
+    condition?: ConditionFunction,
   ): string {
     const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+
     const task: ConditionalTaskInterface = {
       id: taskId,
       time: time,
       action: action,
       once: once,
-      condition: condition || null
+      condition: condition || null,
     };
 
     this.tasks.push(task);
     this.sortTasks();
-    
+
     return taskId;
   }
 
@@ -66,7 +66,7 @@ export class ConditionalScheduler extends BaseScheduler {
       if (elapsedTime >= task.time && !this.completedTasks.has(task.id)) {
         // 检查条件是否满足
         const shouldExecute = !task.condition || task.condition();
-        
+
         if (shouldExecute) {
           try {
             task.action();

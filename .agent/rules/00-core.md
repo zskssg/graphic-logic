@@ -23,6 +23,8 @@
 
 ## 完成定义（DoD）
 
+- [ ] `pnpm lint` 无 warning / error
+- [ ] `pnpm format:check` 通过
 - [ ] `pnpm typecheck` 通过
 - [ ] `pnpm test` 全绿
 - [ ] 新增或变更的公共 API 有对应测试

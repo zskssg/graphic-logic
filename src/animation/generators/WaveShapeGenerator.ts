@@ -2,7 +2,7 @@ import { Point } from '../../geometry/Point';
 import { Rectangle } from '../../geometry/Rectangle';
 import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
-/** 
+/**
  * 波纹图形生成器
  * 用于生成具有波浪形状的点集合
  * 支持控制波纹幅度、波长、长度、弯曲度等参数
@@ -27,7 +27,7 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
     private pointCount: number = 100,
     private curvature: number = 0,
     private offsetX: number = 0,
-    private offsetY: number = 0
+    private offsetY: number = 0,
   ) {}
 
   /**
@@ -36,36 +36,36 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
    */
   public generatePoints(): Point[] {
     const points: Point[] = [];
-    
+
     // 计算每个点的间隔
     const step = this.length / (this.pointCount - 1);
-    
+
     // 生成波纹点
-    for (let i = 0; i< this.pointCount; i++) {
+    for (let i = 0; i < this.pointCount; i++) {
       // 计算当前点的X坐标
       const x = this.startPoint.x + i * step + this.offsetX;
-      
+
       // 计算相对于起始点的距离
       const distance = i * step;
-      
+
       // 计算波纹的Y坐标
       // 使用正弦函数创建波浪效果
       let y = this.startPoint.y + this.offsetY;
-      
+
       // 添加波纹效果
       const wave = Math.sin((distance / this.wavelength) * 2 * Math.PI) * this.amplitude;
       y += wave;
-      
+
       // 添加弯曲效果（二次曲线）
       if (this.curvature !== 0) {
         const normalizedDistance = distance / this.length;
         const curve = this.curvature * Math.pow(normalizedDistance - 0.5, 2) * this.length;
         y += curve;
       }
-      
+
       points.push(new Point(x, y));
     }
-    
+
     return points;
   }
 
@@ -76,12 +76,12 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
   public getBoundingBox(): Rectangle {
     // 计算波纹的最大垂直范围
     const maxVerticalExtent = Math.abs(this.amplitude) + Math.abs(this.curvature) * this.length;
-    
+
     const minX = this.startPoint.x + this.offsetX;
     const maxX = this.startPoint.x + this.length + this.offsetX;
     const minY = this.startPoint.y + this.offsetY - maxVerticalExtent;
     const maxY = this.startPoint.y + this.offsetY + maxVerticalExtent;
-    
+
     return new Rectangle(minX, minY, maxX - minX, maxY - minY);
   }
 

@@ -28,22 +28,22 @@ export class SequenceNode extends CompositeNode {
   public override execute(context: any): BehaviorNodeStatus {
     for (const child of this.children) {
       const status = child.execute(context);
-      
+
       switch (status) {
         case BehaviorNodeStatus.FAILURE:
           this.setStatus(BehaviorNodeStatus.FAILURE);
           return BehaviorNodeStatus.FAILURE;
-          
+
         case BehaviorNodeStatus.RUNNING:
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
-          
+
         case BehaviorNodeStatus.ERROR:
           this.setStatus(BehaviorNodeStatus.ERROR);
           return BehaviorNodeStatus.ERROR;
       }
     }
-    
+
     this.setStatus(BehaviorNodeStatus.SUCCESS);
     return BehaviorNodeStatus.SUCCESS;
   }
@@ -72,22 +72,22 @@ export class SelectorNode extends CompositeNode {
   public override execute(context: any): BehaviorNodeStatus {
     for (const child of this.children) {
       const status = child.execute(context);
-      
+
       switch (status) {
         case BehaviorNodeStatus.SUCCESS:
           this.setStatus(BehaviorNodeStatus.SUCCESS);
           return BehaviorNodeStatus.SUCCESS;
-          
+
         case BehaviorNodeStatus.RUNNING:
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
-          
+
         case BehaviorNodeStatus.ERROR:
           this.setStatus(BehaviorNodeStatus.ERROR);
           return BehaviorNodeStatus.ERROR;
       }
     }
-    
+
     this.setStatus(BehaviorNodeStatus.FAILURE);
     return BehaviorNodeStatus.FAILURE;
   }
@@ -111,10 +111,10 @@ export class BehaviorParallelNode extends CompositeNode {
    * @param name 节点名称
    */
   constructor(
-    id: string, 
+    id: string,
     successThreshold?: number,
     failureThreshold: number = 0,
-    name: string = 'Parallel'
+    name: string = 'Parallel',
   ) {
     super(id, name);
     this.successThreshold = successThreshold !== undefined ? successThreshold : -1;
@@ -133,20 +133,20 @@ export class BehaviorParallelNode extends CompositeNode {
 
     for (const child of this.children) {
       const status = child.execute(context);
-      
+
       switch (status) {
         case BehaviorNodeStatus.SUCCESS:
           successCount++;
           break;
-          
+
         case BehaviorNodeStatus.FAILURE:
           failureCount++;
           break;
-          
+
         case BehaviorNodeStatus.RUNNING:
           runningCount++;
           break;
-          
+
         case BehaviorNodeStatus.ERROR:
           this.setStatus(BehaviorNodeStatus.ERROR);
           return BehaviorNodeStatus.ERROR;
@@ -154,7 +154,8 @@ export class BehaviorParallelNode extends CompositeNode {
     }
 
     // 检查成功条件
-    const actualSuccessThreshold = this.successThreshold === -1 ? this.children.length : this.successThreshold;
+    const actualSuccessThreshold =
+      this.successThreshold === -1 ? this.children.length : this.successThreshold;
     if (successCount >= actualSuccessThreshold) {
       this.setStatus(BehaviorNodeStatus.SUCCESS);
       return BehaviorNodeStatus.SUCCESS;

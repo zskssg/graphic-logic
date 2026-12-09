@@ -24,7 +24,7 @@ describe('TimeScheduler', () => {
     scheduler = new TimeScheduler({
       timeProvider: () => mockTime,
       requestAnimationFrame: mockRequestAnimationFrame,
-      cancelAnimationFrame: mockCancelAnimationFrame
+      cancelAnimationFrame: mockCancelAnimationFrame,
     });
 
     vi.useFakeTimers();
@@ -43,8 +43,8 @@ describe('TimeScheduler', () => {
   });
 
   it('should add tasks correctly', () => {
-    const task1 = scheduler.addTask(1000, () => { });
-    const task2 = scheduler.addTask(5000, () => { }, 'task2');
+    const task1 = scheduler.addTask(1000, () => {});
+    const task2 = scheduler.addTask(5000, () => {}, 'task2');
 
     expect(task1).toBeDefined();
     expect(task2).toBe('task2');
@@ -56,7 +56,7 @@ describe('TimeScheduler', () => {
   });
 
   it('should remove tasks correctly', () => {
-    const taskId = scheduler.addTask(1000, () => { });
+    const taskId = scheduler.addTask(1000, () => {});
     expect(scheduler.getTasks()).toHaveLength(1);
 
     const result = scheduler.removeTask(taskId);
@@ -131,7 +131,7 @@ describe('TimeScheduler', () => {
   });
 
   it('should handle task errors gracefully', () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const errorAction = () => {
       throw new Error('Test error');
     };
