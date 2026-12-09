@@ -10,6 +10,7 @@
 - 包管理器：pnpm 10.30.3（不要用 npm / yarn 安装依赖）
 - 语言与构建：TypeScript 6 + tsup，产物 CJS + ESM + d.ts，target ES2020
 - 测试：Vitest 4
+- 代码规范：oxlint（规则）+ oxfmt（格式），配置见 `.oxlintrc.json` / `.oxfmtrc.json`
 - 许可证：LGPL-3.0-only
 
 ## 开工前必读
@@ -29,13 +30,14 @@
 ## 硬性规则
 
 1. **先方案后编码**：涉及 3 个以上文件、公共 API 或构建配置的改动，先给出文件清单、接口变化、测试计划与风险，确认后再动手。
-2. **最小改动**：只改与任务直接相关的代码，不顺手重构、不批量格式化无关文件。
+2. **最小改动**：只改与任务直接相关的代码，不顺手重构；格式统一交给 oxfmt（`pnpm format`），不手工调整缩进与换行。
 3. **公共 API 稳定**：`src/index.ts` 及其子模块 `index.ts` 导出的内容即公共 API。删除/重命名导出、修改方法签名或返回值，必须按 major 版本处理并在方案中显式说明。
 4. **不许"改测试让它过"**：测试预期代表既有契约；只有需求变更时才调整，并在提交说明中写明原因。
 5. **不擅自改视觉样式**：`examples/` 下的页面结构、样式与布局是既定 UI，除任务明确要求外不得调整。
 6. **不引入新依赖**：确有必要时，先说明用途、体积影响与替代方案。
 7. **改完必须自检**：`pnpm check` 通过（lint + 格式 + 类型 + 测试）；涉及构建或导出时再跑 `pnpm build`。
 8. **不提交产物**：`dist/`、`node_modules/`、`.env`、日志与临时文件不得进入提交。
+9. **不绕过工具**：不得通过修改 `.oxlintrc.json` / `.oxfmtrc.json` 或内联注释来消除告警；确需调整规则时先说明原因，并在同一提交中修复存量。
 
 ## 常用命令
 
@@ -44,15 +46,31 @@ pnpm install          # 安装依赖
 pnpm dev              # tsup watch 构建
 pnpm build            # 生产构建
 pnpm test             # Vitest 单次运行
+pnpm test:run         # Vitest 强制单次运行（check 使用）
 pnpm test:watch       # Vitest watch
 pnpm typecheck        # 源码类型检查
 pnpm typecheck:test   # 测试类型检查
 pnpm lint             # oxlint 规则检查
 pnpm lint:fix         # oxlint 自动修复
+pnpm lint:ci          # CI 用，告警视为失败
 pnpm format           # oxfmt 格式化
 pnpm format:check     # 格式校验
 pnpm check            # 提交前完整校验（lint + format + typecheck + test）
 ```
+
+## 代码规范与工具链
+
+| 项 | 说明 |
+| --- | --- |
+| 规则检查 | oxlint，配置 `.oxlintrc.json`；correctness 为 error，suspicious / perf 为 warn |
+| 代码格式 | oxfmt，配置 `.oxfmtrc.json`；单引号、100 列、2 空格、分号、尾逗号 |
+| 检查范围 | `src/`、`test/`、`tsup.config.ts`；`examples/`、`docs/` 不纳入 |
+| CI 校验 | `pnpm lint:ci`（`--deny-warnings`）+ `pnpm format:check`，任一失败即阻止发布 |
+
+- 提交前必须运行 `pnpm check`，不要只跑 `pnpm test`。
+- 能自动修复的优先用 `pnpm lint:fix` 与 `pnpm format`，其余按提示手工修复。
+- 新增或调整规则需同步更新 `.agent/rules/10-code-style.md`。
+- `typescript/no-explicit-any` 暂未开启，新增代码仍按规范避免 `any`。
 
 ## 目录地图
 
@@ -85,7 +103,7 @@ types    被所有模块引用
 ## 提交与发布
 
 - 提交信息遵循 Conventional Commits，中文描述，例如 `feat(animation): 添加椭圆图形生成器`。
-- 发布由 tag 触发：`vX.Y.Z` → GitHub Actions 执行测试并发布 npm。
+- 发布由 tag 触发：`vX.Y.Z` → GitHub Actions 依次执行 lint、格式校验、测试与 npm 发布。
 - 详细步骤见 `.agent/rules/50-git-release.md` 与 `.agent/workflows/release.md`。
 
 ## 索引
