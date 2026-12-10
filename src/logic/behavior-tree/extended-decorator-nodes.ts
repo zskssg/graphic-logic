@@ -30,13 +30,13 @@ export class RetryNode extends DecoratorNode {
 
       case BehaviorNodeStatus.FAILURE:
         this.currentRetries++;
-        
-        if (this.currentRetries<= this.maxRetries) {
+
+        if (this.currentRetries <= this.maxRetries) {
           this.child.reset();
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
         }
-        
+
         this.currentRetries = 0;
         this.setStatus(BehaviorNodeStatus.FAILURE);
         return BehaviorNodeStatus.FAILURE;
@@ -109,7 +109,12 @@ export class CircuitBreakerNode extends DecoratorNode {
   private circuitState: 'CLOSED' | 'OPEN' | 'HALF_OPEN' = 'CLOSED';
   private openTime: number | null = null;
 
-  constructor(id: string, failureThreshold: number, resetTimeout: number, name: string = 'CircuitBreaker') {
+  constructor(
+    id: string,
+    failureThreshold: number,
+    resetTimeout: number,
+    name: string = 'CircuitBreaker',
+  ) {
     super(id, name);
     this.failureThreshold = failureThreshold;
     this.resetTimeout = resetTimeout;
@@ -123,59 +128,51 @@ export class CircuitBreakerNode extends DecoratorNode {
 
     const now = Date.now();
 
-    // 检查断路器状态
-    switch (this.circuitState) {
-      case 'OPEN':
-        // 检查是否可以重置
-        if (this.openTime && now - this.openTime >= this.resetTimeout) {
-          this.circuitState = 'HALF_OPEN';
-          // 继续执行HALF_OPEN逻辑
-        } else {
-          this.setStatus(BehaviorNodeStatus.FAILURE);
-          return BehaviorNodeStatus.FAILURE;
-        }
-        // 继续到HALF_OPEN逻辑
-        break;
-
-      case 'HALF_OPEN':
-        // 尝试执行一次
-        const status = this.child.execute(context);
-        
-        if (status === BehaviorNodeStatus.SUCCESS) {
-          this.circuitState = 'CLOSED';
-          this.failureCount = 0;
-          this.setStatus(BehaviorNodeStatus.SUCCESS);
-          return BehaviorNodeStatus.SUCCESS;
-        } else {
-          this.circuitState = 'OPEN';
-          this.openTime = now;
-          this.setStatus(BehaviorNodeStatus.FAILURE);
-          return BehaviorNodeStatus.FAILURE;
-        }
-
-      case 'CLOSED':
-        const result = this.child.execute(context);
-        
-        if (result === BehaviorNodeStatus.FAILURE) {
-          this.failureCount++;
-          
-          if (this.failureCount >= this.failureThreshold) {
-            this.circuitState = 'OPEN';
-            this.openTime = now;
-            this.setStatus(BehaviorNodeStatus.FAILURE);
-            return BehaviorNodeStatus.FAILURE;
-          }
-        } else {
-          this.failureCount = 0;
-        }
-        
-        this.setStatus(result);
-        return result;
+    // 打开状态：超时后进入半开状态，并在本次执行中尝试恢复
+    if (this.circuitState === 'OPEN') {
+      if (this.openTime && now - this.openTime >= this.resetTimeout) {
+        this.circuitState = 'HALF_OPEN';
+      } else {
+        this.setStatus(BehaviorNodeStatus.FAILURE);
+        return BehaviorNodeStatus.FAILURE;
+      }
     }
 
-    // 默认返回FAILURE
-    this.setStatus(BehaviorNodeStatus.FAILURE);
-    return BehaviorNodeStatus.FAILURE;
+    // 半开状态：只尝试执行一次
+    if (this.circuitState === 'HALF_OPEN') {
+      const status = this.child.execute(context);
+
+      if (status === BehaviorNodeStatus.SUCCESS) {
+        this.circuitState = 'CLOSED';
+        this.failureCount = 0;
+        this.setStatus(BehaviorNodeStatus.SUCCESS);
+        return BehaviorNodeStatus.SUCCESS;
+      }
+
+      this.circuitState = 'OPEN';
+      this.openTime = now;
+      this.setStatus(BehaviorNodeStatus.FAILURE);
+      return BehaviorNodeStatus.FAILURE;
+    }
+
+    // 关闭状态：正常执行并统计失败次数
+    const result = this.child.execute(context);
+
+    if (result === BehaviorNodeStatus.FAILURE) {
+      this.failureCount++;
+
+      if (this.failureCount >= this.failureThreshold) {
+        this.circuitState = 'OPEN';
+        this.openTime = now;
+        this.setStatus(BehaviorNodeStatus.FAILURE);
+        return BehaviorNodeStatus.FAILURE;
+      }
+    } else {
+      this.failureCount = 0;
+    }
+
+    this.setStatus(result);
+    return result;
   }
 
   public override reset(): void {
@@ -227,14 +224,14 @@ export class DelayedRetryNode extends DecoratorNode {
 
       case BehaviorNodeStatus.FAILURE:
         this.currentRetries++;
-        
+
         if (this.currentRetries <= this.maxRetries) {
           this.retryTime = now + this.delay;
           this.child.reset();
           this.setStatus(BehaviorNodeStatus.RUNNING);
           return BehaviorNodeStatus.RUNNING;
         }
-        
+
         this.currentRetries = 0;
         this.retryTime = null;
         this.setStatus(BehaviorNodeStatus.FAILURE);
@@ -265,6 +262,7 @@ export class DelayedRetryNode extends DecoratorNode {
  */
 export class CounterNode extends DecoratorNode {
   private counter: number = 0;
+  private lastContext: any = null;
 
   constructor(id: string, name: string = 'Counter') {
     super(id, name);
@@ -276,8 +274,9 @@ export class CounterNode extends DecoratorNode {
       return BehaviorNodeStatus.ERROR;
     }
 
+    this.lastContext = context;
     const status = this.child.execute(context);
-    
+
     if (status === BehaviorNodeStatus.SUCCESS) {
       this.counter++;
     }
@@ -305,10 +304,21 @@ export class CounterNode extends DecoratorNode {
    */
   public resetCount(): void {
     this.counter = 0;
+    this.syncCounterToContext();
   }
 
   public override reset(): void {
     super.reset();
     this.counter = 0;
+    this.syncCounterToContext();
+  }
+
+  /**
+   * 同步计数器到上下文
+   */
+  private syncCounterToContext(): void {
+    if (this.lastContext?._counters) {
+      this.lastContext._counters[this.id] = this.counter;
+    }
   }
 }

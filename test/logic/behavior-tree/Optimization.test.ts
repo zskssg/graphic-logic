@@ -6,13 +6,13 @@ import {
   BehaviorTreeBatchExecutor,
   PrioritizedBehaviorTree,
   PerformanceMonitor,
-  BehaviorTreeOptimizer
+  BehaviorTreeOptimizer,
 } from '../../../src/logic/behavior-tree/optimization';
 import {
   BehaviorTree,
   ActionNode,
   SequenceNode,
-  BehaviorNodeStatus
+  BehaviorNodeStatus,
 } from '../../../src/logic/behavior-tree';
 
 describe('BehaviorTree Optimization', () => {
@@ -91,7 +91,7 @@ describe('BehaviorTree Optimization', () => {
 
       context.complex = {
         array: [1, 2, 3],
-        nested: { value: 'test' }
+        nested: { value: 'test' },
       };
 
       pool.release(context);
@@ -136,6 +136,27 @@ describe('BehaviorTree Optimization', () => {
       const newContext = { value: 5 };
       const result3 = node.execute(newContext);
       expect(result3).toBe(BehaviorNodeStatus.FAILURE);
+      expect(callCount).toBe(2);
+    });
+
+    it('should invalidate cache when the cache key changes', () => {
+      let callCount = 0;
+      const condition = (context: { value: number }) => {
+        callCount++;
+        return context.value > 10;
+      };
+
+      const node = new CachedConditionNode('cached', condition, 'value');
+      const context = { value: 20 };
+
+      expect(node.execute(context)).toBe(BehaviorNodeStatus.SUCCESS);
+      expect(callCount).toBe(1);
+
+      expect(node.execute(context)).toBe(BehaviorNodeStatus.SUCCESS);
+      expect(callCount).toBe(1);
+
+      context.value = 5;
+      expect(node.execute(context)).toBe(BehaviorNodeStatus.FAILURE);
       expect(callCount).toBe(2);
     });
 
@@ -244,6 +265,24 @@ describe('BehaviorTree Optimization', () => {
       expect(executionOrder).toEqual(['high', 'medium', 'low']);
     });
 
+    it('should not execute descendants twice when all prioritized nodes fail', () => {
+      let calls = 0;
+      const failingAction = new ActionNode('failing', () => {
+        calls++;
+        return BehaviorNodeStatus.FAILURE;
+      });
+
+      const tree = new PrioritizedBehaviorTree('prioritized', 'Prioritized Tree');
+      const sequence = new SequenceNode('sequence');
+      sequence.addChild(failingAction);
+      tree.setRoot(sequence);
+
+      const result = tree.execute({});
+
+      expect(result).toBe(BehaviorNodeStatus.FAILURE);
+      expect(calls).toBe(1);
+    });
+
     it('should return success when high priority node succeeds', () => {
       const highPriorityAction = new ActionNode('high', () => BehaviorNodeStatus.SUCCESS);
       const lowPriorityAction = new ActionNode('low', () => {
@@ -294,8 +333,22 @@ describe('BehaviorTree Optimization', () => {
         averageExecutionTime: 20,
         totalExecutions: 2,
         maxExecutionTime: 30,
-        minExecutionTime: 10
+        minExecutionTime: 10,
       });
+    });
+
+    it('should generate a report for a large number of samples', () => {
+      const monitor = new PerformanceMonitor();
+
+      for (let i = 0; i < 100000; i++) {
+        monitor.recordExecution('node', i % 10);
+      }
+
+      const report = monitor.generateReport();
+
+      expect(report.node.maxExecutionTime).toBe(9);
+      expect(report.node.minExecutionTime).toBe(0);
+      expect(report.node.totalExecutions).toBe(100000);
     });
 
     it('should reset monitoring data', () => {
@@ -315,9 +368,9 @@ describe('BehaviorTree Optimization', () => {
       const tree = new BehaviorTree('optimized', 'Optimized Tree');
       const action = new ActionNode('action', () => {
         // 模拟耗时操作
-        let sum = 0;
+        let _sum = 0;
         for (let i = 0; i < 1000; i++) {
-          sum += i;
+          _sum += i;
         }
         return BehaviorNodeStatus.SUCCESS;
       });

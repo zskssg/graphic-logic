@@ -17,7 +17,7 @@ export class StaggerTransformation extends EasedTransformation {
   constructor(
     private baseTransformation: TransformationInterface,
     private staggerDelay: number = 0.2,
-    easing: EasingFunction = EasingFunction.LINEAR
+    easing: EasingFunction = EasingFunction.LINEAR,
   ) {
     super(easing);
     // 确保延迟系数在合理范围内
@@ -34,29 +34,29 @@ export class StaggerTransformation extends EasedTransformation {
    * @returns 变换后的点
    */
   public apply(
-    point: Point, 
-    frame: number, 
+    point: Point,
+    frame: number,
     totalFrames: number,
     pointIndex: number = 0,
-    totalPoints: number = 1
+    totalPoints: number = 1,
   ): Point {
     // 计算该点的延迟帧数
     const delayFrames = this.calculateDelayFrames(pointIndex, totalPoints, totalFrames);
-    
+
     // 如果当前帧还没到该点的开始时间，返回原始点
-    if (frame< delayFrames) {
+    if (frame < delayFrames) {
       return new Point(point.x, point.y);
     }
-    
+
     // 计算该点的有效帧和有效总帧数
     const effectiveFrame = frame - delayFrames;
     const effectiveTotalFrames = totalFrames - delayFrames;
-    
+
     // 如果有效帧超过有效总帧数，返回完全变换后的点
     if (effectiveFrame >= effectiveTotalFrames) {
       return this.baseTransformation.apply(point, totalFrames, totalFrames);
     }
-    
+
     // 应用基础变换
     return this.baseTransformation.apply(point, effectiveFrame, effectiveTotalFrames);
   }
@@ -68,14 +68,18 @@ export class StaggerTransformation extends EasedTransformation {
    * @param totalFrames 总帧数
    * @returns 延迟帧数
    */
-  private calculateDelayFrames(pointIndex: number, totalPoints: number, totalFrames: number): number {
-    if (totalPoints<= 1) {
+  private calculateDelayFrames(
+    pointIndex: number,
+    totalPoints: number,
+    totalFrames: number,
+  ): number {
+    if (totalPoints <= 1) {
       return 0; // 只有一个点时不需要延迟
     }
-    
+
     // 计算该点的延迟比例（0到staggerDelay之间）
     const delayRatio = (pointIndex / (totalPoints - 1)) * this.staggerDelay;
-    
+
     // 计算延迟帧数
     return Math.floor(delayRatio * totalFrames);
   }

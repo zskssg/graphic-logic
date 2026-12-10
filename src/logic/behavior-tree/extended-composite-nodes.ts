@@ -13,18 +13,23 @@ export class PriorityNode extends CompositeNode {
   public override execute(context: any): BehaviorNodeStatus {
     for (const child of this.getChildren()) {
       const status = child.execute(context);
-      
+
+      if (status === BehaviorNodeStatus.ERROR) {
+        this.setStatus(BehaviorNodeStatus.ERROR);
+        return BehaviorNodeStatus.ERROR;
+      }
+
       if (status === BehaviorNodeStatus.SUCCESS) {
         this.setStatus(BehaviorNodeStatus.SUCCESS);
         return BehaviorNodeStatus.SUCCESS;
       }
-      
+
       if (status === BehaviorNodeStatus.RUNNING) {
         this.setStatus(BehaviorNodeStatus.RUNNING);
         return BehaviorNodeStatus.RUNNING;
       }
     }
-    
+
     this.setStatus(BehaviorNodeStatus.FAILURE);
     return BehaviorNodeStatus.FAILURE;
   }
@@ -49,7 +54,7 @@ export class WeightedParallelNode extends CompositeNode {
    * @param weight 权重值
    */
   public setChildWeight(childId: string, weight: number): void {
-    this.weights.set(childId, weight);
+    this.weights.set(childId, Math.max(0, weight));
   }
 
   public override execute(context: any): BehaviorNodeStatus {
@@ -58,12 +63,12 @@ export class WeightedParallelNode extends CompositeNode {
 
     for (const child of this.getChildren()) {
       const status = child.execute(context);
-      
+
       if (status === BehaviorNodeStatus.SUCCESS) {
-        const weight = this.weights.get(child.id) || 1;
+        const weight = Math.max(0, this.weights.get(child.id) ?? 1);
         totalWeight += weight;
       }
-      
+
       if (status === BehaviorNodeStatus.RUNNING) {
         runningCount++;
       }
@@ -113,11 +118,11 @@ export class ConditionalParallelNode extends CompositeNode {
 
     for (const child of this.getChildren()) {
       const condition = this.conditions.get(child.id);
-      
+
       // 如果没有条件或条件满足，则执行子节点
       if (!condition || condition(context)) {
         const status = child.execute(context);
-        
+
         if (status === BehaviorNodeStatus.SUCCESS) {
           successCount++;
         } else if (status === BehaviorNodeStatus.FAILURE) {
@@ -162,7 +167,7 @@ export class RandomWeightedNode extends CompositeNode {
    * @param weight 权重值
    */
   public setChildWeight(childId: string, weight: number): void {
-    this.weights.set(childId, weight);
+    this.weights.set(childId, Math.max(0, weight));
   }
 
   public override execute(context: any): BehaviorNodeStatus {
@@ -175,7 +180,12 @@ export class RandomWeightedNode extends CompositeNode {
     // 计算总权重
     let totalWeight = 0;
     for (const child of children) {
-      totalWeight += this.weights.get(child.id) || 1;
+      totalWeight += Math.max(0, this.weights.get(child.id) ?? 1);
+    }
+
+    if (totalWeight <= 0) {
+      this.setStatus(BehaviorNodeStatus.FAILURE);
+      return BehaviorNodeStatus.FAILURE;
     }
 
     // 随机选择一个子节点
@@ -183,9 +193,13 @@ export class RandomWeightedNode extends CompositeNode {
     let selectedChild: any = null;
 
     for (const child of children) {
-      const weight = this.weights.get(child.id) || 1;
+      const weight = Math.max(0, this.weights.get(child.id) ?? 1);
+      if (weight <= 0) {
+        continue;
+      }
+
       random -= weight;
-      if (random<= 0) {
+      if (random <= 0) {
         selectedChild = child;
         break;
       }

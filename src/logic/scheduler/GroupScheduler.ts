@@ -25,25 +25,25 @@ export class GroupScheduler extends BaseScheduler {
    * @returns 任务ID
    */
   public override addTask(
-    time: number, 
-    action: () => void, 
-    id?: string, 
+    time: number,
+    action: () => void,
+    id?: string,
     once: boolean = true,
-    group: string = 'default'
+    group: string = 'default',
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+    const taskId = this.createTaskId(id);
+
     const task: GroupTaskInterface = {
       id: taskId,
       time: time,
       action: action,
       once: once,
-      group: group
+      group: group,
     };
 
     this.tasks.push(task);
     this.sortTasks();
-    
+
     return taskId;
   }
 
@@ -54,15 +54,15 @@ export class GroupScheduler extends BaseScheduler {
    */
   public removeGroup(group: string): number {
     const initialLength = this.tasks.length;
-    this.tasks = this.tasks.filter(task => task.group !== group);
-    
+    const removedTaskIds = this.tasks.filter((task) => task.group === group).map((task) => task.id);
+
+    this.tasks = this.tasks.filter((task) => task.group !== group);
+
     // 同时从已完成任务中移除
-    this.tasks.forEach(task => {
-      if (task.group === group) {
-        this.completedTasks.delete(task.id);
-      }
+    removedTaskIds.forEach((id) => {
+      this.completedTasks.delete(id);
     });
-    
+
     return initialLength - this.tasks.length;
   }
 
@@ -72,7 +72,7 @@ export class GroupScheduler extends BaseScheduler {
    * @returns 任务数组
    */
   public getGroupTasks(group: string): GroupTaskInterface[] {
-    return this.tasks.filter(task => task.group === group);
+    return this.tasks.filter((task) => task.group === group);
   }
 
   /**
@@ -81,7 +81,7 @@ export class GroupScheduler extends BaseScheduler {
    */
   public getGroups(): string[] {
     const groups = new Set<string>();
-    this.tasks.forEach(task => groups.add(task.group));
+    this.tasks.forEach((task) => groups.add(task.group));
     return Array.from(groups);
   }
 

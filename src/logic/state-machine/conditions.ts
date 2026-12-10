@@ -46,15 +46,17 @@ export class TimeCondition implements TransitionConditionInterface {
   /**
    * 检查是否可以转换到目标状态
    * @param context 状态机上下文
+   * @param deltaTime 时间增量（秒，优先于 context.deltaTime）
    * @returns 是否达到指定时间
    */
-  public canTransition(context: any): boolean {
-    if (!context.deltaTime) {
+  public canTransition(context: any, deltaTime?: number): boolean {
+    const effectiveDeltaTime = deltaTime ?? context?.deltaTime;
+    if (!effectiveDeltaTime) {
       return false;
     }
 
     // 假设deltaTime是秒，转换为毫秒
-    this.elapsedTime += context.deltaTime * 1000;
+    this.elapsedTime += effectiveDeltaTime * 1000;
     return this.elapsedTime >= this.duration;
   }
 
@@ -83,7 +85,7 @@ export class PropertyCondition implements TransitionConditionInterface {
   constructor(
     propertyName: string,
     expectedValue: any,
-    comparator: (actual: any, expected: any) => boolean = (a, b) => a === b
+    comparator: (actual: any, expected: any) => boolean = (a, b) => a === b,
   ) {
     this.propertyName = propertyName;
     this.expectedValue = expectedValue;
@@ -118,10 +120,25 @@ export class AndCondition implements TransitionConditionInterface {
   /**
    * 检查是否可以转换到目标状态
    * @param context 状态机上下文
+   * @param deltaTime 时间增量
    * @returns 所有条件是否都满足
    */
-  public canTransition(context: any): boolean {
-    return this.conditions.every(condition => condition.canTransition(context));
+  public canTransition(context: any, deltaTime?: number): boolean {
+    // 不使用 every 短路，确保 TimeCondition 等有状态条件在其它条件为 false 时仍能累计时间
+    let result = true;
+    for (const condition of this.conditions) {
+      if (!condition.canTransition(context, deltaTime)) {
+        result = false;
+      }
+    }
+    return result;
+  }
+
+  /**
+   * 重置所有子条件
+   */
+  public reset(): void {
+    this.conditions.forEach((condition) => condition.reset?.());
   }
 }
 
@@ -142,10 +159,18 @@ export class OrCondition implements TransitionConditionInterface {
   /**
    * 检查是否可以转换到目标状态
    * @param context 状态机上下文
+   * @param deltaTime 时间增量
    * @returns 任意条件是否满足
    */
-  public canTransition(context: any): boolean {
-    return this.conditions.some(condition => condition.canTransition(context));
+  public canTransition(context: any, deltaTime?: number): boolean {
+    return this.conditions.some((condition) => condition.canTransition(context, deltaTime));
+  }
+
+  /**
+   * 重置所有子条件
+   */
+  public reset(): void {
+    this.conditions.forEach((condition) => condition.reset?.());
   }
 }
 
@@ -166,9 +191,17 @@ export class NotCondition implements TransitionConditionInterface {
   /**
    * 检查是否可以转换到目标状态
    * @param context 状态机上下文
+   * @param deltaTime 时间增量
    * @returns 条件的否定结果
    */
-  public canTransition(context: any): boolean {
-    return !this.condition.canTransition(context);
+  public canTransition(context: any, deltaTime?: number): boolean {
+    return !this.condition.canTransition(context, deltaTime);
+  }
+
+  /**
+   * 重置子条件
+   */
+  public reset(): void {
+    this.condition.reset?.();
   }
 }

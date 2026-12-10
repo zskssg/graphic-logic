@@ -1,8 +1,4 @@
-import {
-  StateInterface,
-  TransitionInterface,
-  StateMachineInterface
-} from './interfaces';
+import { StateInterface, TransitionInterface, StateMachineInterface } from './interfaces';
 
 /**
  * 基础状态机类
@@ -38,6 +34,12 @@ export class BaseStateMachine implements StateMachineInterface {
       throw new Error(`State "${initialStateName}" not found`);
     }
 
+    // 重新初始化时先退出当前状态
+    if (this.currentState) {
+      const previousState = this.states.get(this.currentState);
+      previousState?.exit(this.context);
+    }
+
     this.currentState = initialStateName;
     const initialState = this.states.get(initialStateName);
     if (initialState) {
@@ -63,7 +65,7 @@ export class BaseStateMachine implements StateMachineInterface {
     currentState.update(this.context, deltaTime);
 
     // 检查是否有可以触发的转换
-    this.checkTransitions();
+    this.checkTransitions(deltaTime);
   }
 
   /**
@@ -136,20 +138,21 @@ export class BaseStateMachine implements StateMachineInterface {
    * @returns 转换数组
    */
   public getTransitions(): TransitionInterface[] {
-    return this.transitions.get(this.currentState) || [];
+    return [...(this.transitions.get(this.currentState) || [])];
   }
 
   /**
    * 检查转换条件并执行转换
+   * @param deltaTime 时间增量
    */
-  protected checkTransitions(): void {
+  protected checkTransitions(deltaTime?: number): void {
     const stateTransitions = this.transitions.get(this.currentState);
     if (!stateTransitions) {
       return;
     }
 
     for (const transition of stateTransitions) {
-      if (transition.condition.canTransition(this.context)) {
+      if (transition.condition.canTransition(this.context, deltaTime)) {
         // 执行转换动作（如果有）
         if (transition.action) {
           transition.action(this.context);
@@ -157,6 +160,7 @@ export class BaseStateMachine implements StateMachineInterface {
 
         // 切换状态
         this.changeState(transition.to);
+        transition.condition.reset?.();
         break; // 一次只执行一个转换
       }
     }

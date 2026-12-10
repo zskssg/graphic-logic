@@ -2,7 +2,7 @@ import { Point } from '../../geometry/Point';
 import { Rectangle } from '../../geometry/Rectangle';
 import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
-/** 
+/**
  * 半圆图形生成器
  * 用于生成半圆排列的点集合
  * 可自定义起始角度和结束角度，默认生成上半圆（0到π弧度）
@@ -21,7 +21,7 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
     private radius: number,
     private pointCount: number,
     private startAngle: number = 0,
-    private endAngle: number = Math.PI
+    private endAngle: number = Math.PI,
   ) {}
 
   /**
@@ -30,12 +30,13 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
    */
   public generatePoints(): Point[] {
     const points: Point[] = [];
-    
+    const safePointCount = Math.max(2, this.pointCount);
+
     // 计算角度间隔
-    const angleStep = (this.endAngle - this.startAngle) / (this.pointCount - 1);
+    const angleStep = (this.endAngle - this.startAngle) / (safePointCount - 1);
 
     // 生成点
-    for (let i = 0; i< this.pointCount; i++) {
+    for (let i = 0; i < safePointCount; i++) {
       const angle = this.startAngle + i * angleStep;
       const x = this.center.x + this.radius * Math.cos(angle);
       const y = this.center.y + this.radius * Math.sin(angle);
@@ -50,11 +51,23 @@ export class SemiCircleShapeGenerator implements ShapeGeneratorInterface {
    * @returns 包围半圆的最小矩形
    */
   public getBoundingBox(): Rectangle {
-    const minX = this.center.x - this.radius;
-    const maxX = this.center.x + this.radius;
-    const minY = this.center.y - this.radius;
-    const maxY = this.center.y + this.radius;
-    
+    const points = this.generatePoints();
+    if (points.length === 0) {
+      return new Rectangle(this.center.x, this.center.y, 0, 0);
+    }
+
+    let minX = points[0]!.x;
+    let maxX = points[0]!.x;
+    let minY = points[0]!.y;
+    let maxY = points[0]!.y;
+
+    for (const point of points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+
     return new Rectangle(minX, minY, maxX - minX, maxY - minY);
   }
 }

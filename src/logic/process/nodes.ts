@@ -4,7 +4,7 @@ import {
   DecisionNodeInterface,
   ParallelNodeInterface,
   SubprocessNodeInterface,
-  ProcessDefinitionInterface
+  ProcessDefinitionInterface,
 } from './interfaces';
 import { ProcessEngine } from './ProcessEngine';
 
@@ -21,7 +21,7 @@ export abstract class BaseProcessNode implements ProcessNodeInterface {
   constructor(
     public id: string,
     public name: string,
-    public type: 'task' | 'decision' | 'start' | 'end' | 'parallel' | 'subprocess'
+    public type: 'task' | 'decision' | 'start' | 'end' | 'parallel' | 'subprocess',
   ) {}
 
   /**
@@ -38,6 +38,14 @@ export abstract class BaseProcessNode implements ProcessNodeInterface {
    * @returns 下一个节点ID或ID数组（并行节点）
    */
   public abstract getNextNodeId(context: any, result?: any): string | string[] | null;
+
+  /**
+   * 取消节点执行（默认无操作，支持取消的节点自行覆盖）
+   * @param _context 流程上下文
+   */
+  public cancel(_context?: any): void {
+    // 默认无操作
+  }
 }
 
 /**
@@ -125,7 +133,7 @@ export class TaskNode extends BaseProcessNode implements TaskNodeInterface {
     id: string,
     name: string,
     public task: (context: any) => Promise<any> | any,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -163,7 +171,7 @@ export class DecisionNode extends BaseProcessNode implements DecisionNodeInterfa
   constructor(
     id: string,
     name: string,
-    public condition: (context: any) => string | string[]
+    public condition: (context: any) => string | string[],
   ) {
     super(id, name, 'decision');
   }
@@ -180,10 +188,13 @@ export class DecisionNode extends BaseProcessNode implements DecisionNodeInterfa
   /**
    * 获取下一个节点ID
    * @param context 流程上下文
-   * @param _result 执行结果（未使用）
+   * @param result 执行结果（包含已求值的决策结果）
    * @returns 下一个节点ID或ID数组
    */
-  public getNextNodeId(context: any, _result?: any): string | string[] {
+  public getNextNodeId(context: any, result?: any): string | string[] {
+    if (result && typeof result === 'object' && 'decision' in result) {
+      return (result as { decision: string | string[] }).decision;
+    }
     return this.condition(context);
   }
 }
@@ -203,7 +214,7 @@ export class ParallelNode extends BaseProcessNode implements ParallelNodeInterfa
     id: string,
     name: string,
     public branches: string[],
-    public mergeNodeId: string
+    public mergeNodeId: string,
   ) {
     super(id, name, 'parallel');
   }
@@ -243,7 +254,7 @@ export class SubprocessNode extends BaseProcessNode implements SubprocessNodeInt
     id: string,
     name: string,
     public subprocess: ProcessDefinitionInterface,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'subprocess');
   }

@@ -9,15 +9,34 @@ export class LogicGate {
   /**
    * 创建一个逻辑门
    * @param type 逻辑门类型
-   * @param inputCount 输入数量（默认为2）
+   * @param inputCount 输入数量（NOT 默认为1，其余类型默认为2）
    */
-  constructor(type: LogicGateType, inputCount: number = 2) {
+  constructor(type: LogicGateType, inputCount?: number) {
     this._type = type;
-    this._inputs = Array.from({ length: inputCount }, (_, index) => ({
+    const resolvedInputCount = inputCount ?? (type === 'NOT' ? 1 : 2);
+    this.validateInputCount(resolvedInputCount);
+    this._inputs = Array.from({ length: resolvedInputCount }, (_, index) => ({
       value: false,
-      name: `input${index + 1}`
+      name: `input${index + 1}`,
     }));
     this._outputs = [{ value: false, name: 'output' }];
+  }
+
+  /**
+   * 校验输入数量是否与逻辑门类型匹配
+   * @param inputCount 输入数量
+   * @throws 当输入数量非法时抛出错误
+   */
+  private validateInputCount(inputCount: number): void {
+    if (!Number.isInteger(inputCount) || inputCount < 1) {
+      throw new Error(`Input count must be a positive integer, got ${inputCount}`);
+    }
+    if (this._type === 'NOT' && inputCount !== 1) {
+      throw new Error('NOT gate requires exactly 1 input');
+    }
+    if ((this._type === 'XOR' || this._type === 'XNOR') && inputCount !== 2) {
+      throw new Error(`${this._type} gate requires exactly 2 inputs`);
+    }
   }
 
   /** 获取逻辑门类型 */
@@ -25,14 +44,14 @@ export class LogicGate {
     return this._type;
   }
 
-  /** 获取输入列表（只读） */
+  /** 获取输入列表（只读副本） */
   public get inputs(): readonly LogicGateInput[] {
-    return [...this._inputs];
+    return this._inputs.map((input) => ({ ...input }));
   }
 
-  /** 获取输出列表（只读） */
+  /** 获取输出列表（只读副本） */
   public get outputs(): readonly LogicGateOutput[] {
-    return [...this._outputs];
+    return this._outputs.map((output) => ({ ...output }));
   }
 
   /**
@@ -59,7 +78,7 @@ export class LogicGate {
    * @throws 当找不到指定名称的输入时抛出错误
    */
   public setInputByName(name: string, value: boolean): void {
-    const index = this._inputs.findIndex(input => input.name === name);
+    const index = this._inputs.findIndex((input) => input.name === name);
     if (index === -1) {
       throw new Error(`Input with name "${name}" not found`);
     }
@@ -90,7 +109,7 @@ export class LogicGate {
    * @throws 当找不到指定名称的输出时抛出错误
    */
   public getOutputByName(name: string): boolean {
-    const output = this._outputs.find(output => output.name === name);
+    const output = this._outputs.find((o) => o.name === name);
     if (!output) {
       throw new Error(`Output with name "${name}" not found`);
     }
@@ -99,15 +118,15 @@ export class LogicGate {
 
   /** 更新输出值（内部方法） */
   private updateOutput(): void {
-    const inputValues = this._inputs.map(input => input.value);
+    const inputValues = this._inputs.map((input) => input.value);
     let result: boolean;
 
     switch (this._type) {
       case 'AND':
-        result = inputValues.every(value => value);
+        result = inputValues.every((value) => value);
         break;
       case 'OR':
-        result = inputValues.some(value => value);
+        result = inputValues.some((value) => value);
         break;
       case 'NOT':
         if (inputValues.length !== 1) {
@@ -116,10 +135,10 @@ export class LogicGate {
         result = !inputValues[0];
         break;
       case 'NAND':
-        result = !inputValues.every(value => value);
+        result = !inputValues.every((value) => value);
         break;
       case 'NOR':
-        result = !inputValues.some(value => value);
+        result = !inputValues.some((value) => value);
         break;
       case 'XOR':
         if (inputValues.length !== 2) {
@@ -171,7 +190,7 @@ export class LogicGate {
    * @returns 字符串表示
    */
   public toString(): string {
-    const inputValues = this._inputs.map(input => input.value ? '1' : '0').join(',');
+    const inputValues = this._inputs.map((input) => (input.value ? '1' : '0')).join(',');
     const output = this._outputs[0];
     const outputValue = output ? (output.value ? '1' : '0') : '0';
     return `${this._type}(${inputValues}) -> ${outputValue}`;

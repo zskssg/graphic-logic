@@ -20,7 +20,7 @@ export class BaseBehaviorNode implements BehaviorNodeInterface {
   constructor(
     public id: string,
     public name: string,
-    public type: string
+    public type: string,
   ) {}
 
   /**
@@ -86,7 +86,7 @@ export abstract class CompositeNode extends BaseBehaviorNode implements Behavior
    * @returns 子节点列表
    */
   public getChildren(): BehaviorNodeInterface[] {
-    return this.children;
+    return [...this.children];
   }
 
   /**
@@ -112,7 +112,7 @@ export abstract class CompositeNode extends BaseBehaviorNode implements Behavior
    */
   public override reset(): void {
     super.reset();
-    this.children.forEach(child => child.reset());
+    this.children.forEach((child) => child.reset());
   }
 }
 

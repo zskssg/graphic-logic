@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { FrameByFrameAnimationGenerator, LazyFrameAnimationGenerator } from '../../src/animation/AnimationGenerator';
+import {
+  FrameByFrameAnimationGenerator,
+  LazyFrameAnimationGenerator,
+} from '../../src/animation/AnimationGenerator';
 import { CircleShapeGenerator } from '../../src/animation/generators/CircleShapeGenerator';
 import { RotateTransformation } from '../../src/animation/transformations/RotateTransformation';
 import { ScaleTransformation } from '../../src/animation/transformations/ScaleTransformation';
@@ -17,9 +20,9 @@ describe('AnimationGenerator', () => {
       const frames = generator.generateFrames(4);
 
       expect(frames).toHaveLength(4);
-      frames.forEach(frame => {
+      frames.forEach((frame) => {
         expect(frame).toHaveLength(4);
-        frame.forEach(point => {
+        frame.forEach((point) => {
           expect(point).toBeInstanceOf(Point);
         });
       });
@@ -46,9 +49,7 @@ describe('AnimationGenerator', () => {
     it('should handle multiple transformations', () => {
       const center = new Point(100, 100);
       const shapeGenerator = new CircleShapeGenerator(center, 50, 1);
-      const transformations = [
-        new ScaleTransformation(center, 2, 2)
-      ];
+      const transformations = [new ScaleTransformation(center, 2, 2)];
 
       const generator = new FrameByFrameAnimationGenerator(shapeGenerator, transformations);
       const frames = generator.generateFrames(4);
@@ -85,7 +86,7 @@ describe('AnimationGenerator', () => {
       const frame = generator.generateFrame(2, 4);
 
       expect(frame).toHaveLength(4);
-      frame.forEach(point => {
+      frame.forEach((point) => {
         expect(point).toBeInstanceOf(Point);
       });
     });

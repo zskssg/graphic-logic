@@ -22,10 +22,7 @@ export class Line {
 
   /** 获取线段中点 */
   public get midpoint(): Point {
-    return new Point(
-      (this.start.x + this.end.x) / 2,
-      (this.start.y + this.end.y) / 2
-    );
+    return new Point((this.start.x + this.end.x) / 2, (this.start.y + this.end.y) / 2);
   }
 
   /** 获取线段斜率（垂直时返回undefined） */
@@ -55,6 +52,30 @@ export class Line {
     const denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
 
     if (denominator === 0) {
+      const thisDx = x2 - x1;
+      const thisDy = y2 - y1;
+      const otherStartCross = Math.abs((x3 - x1) * thisDy - (y3 - y1) * thisDx);
+      const otherEndCross = Math.abs((x4 - x1) * thisDy - (y4 - y1) * thisDx);
+
+      // 平行但不共线
+      if (otherStartCross > 1e-10 || otherEndCross > 1e-10) {
+        return null;
+      }
+
+      // 共线时返回重叠部分的端点
+      if (this.contains(other.start)) {
+        return other.start.clone();
+      }
+      if (this.contains(other.end)) {
+        return other.end.clone();
+      }
+      if (other.contains(this.start)) {
+        return this.start.clone();
+      }
+      if (other.contains(this.end)) {
+        return this.end.clone();
+      }
+
       return null;
     }
 
@@ -62,10 +83,7 @@ export class Line {
     const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denominator;
 
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
-      return new Point(
-        x1 + t * (x2 - x1),
-        y1 + t * (y2 - y1)
-      );
+      return new Point(x1 + t * (x2 - x1), y1 + t * (y2 - y1));
     }
 
     return null;
@@ -77,19 +95,23 @@ export class Line {
    * @returns 是否在线段上
    */
   public contains(point: Point): boolean {
-    const crossProduct = (point.y - this.start.y) * (this.end.x - this.start.x) - (point.x - this.start.x) * (this.end.y - this.start.y);
+    const dx = this.end.x - this.start.x;
+    const dy = this.end.y - this.start.y;
+    const squaredLength = dx * dx + dy * dy;
+
+    // 零长度线段只包含起点本身
+    if (squaredLength === 0) {
+      return point.equals(this.start);
+    }
+
+    const crossProduct = (point.y - this.start.y) * dx - (point.x - this.start.x) * dy;
 
     if (Math.abs(crossProduct) > 1e-10) {
       return false;
     }
 
-    const dotProduct = (point.x - this.start.x) * (this.end.x - this.start.x) + (point.y - this.start.y) * (this.end.y - this.start.y);
-    if (dotProduct < 0) {
-      return false;
-    }
-
-    const squaredLength = (this.end.x - this.start.x) * (this.end.x - this.start.x) + (this.end.y - this.start.y) * (this.end.y - this.start.y);
-    if (dotProduct > squaredLength) {
+    const dotProduct = (point.x - this.start.x) * dx + (point.y - this.start.y) * dy;
+    if (dotProduct < 0 || dotProduct > squaredLength) {
       return false;
     }
 

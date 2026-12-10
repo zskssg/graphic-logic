@@ -15,7 +15,7 @@ describe('LineShapeGenerator', () => {
 
       expect(points).toHaveLength(5);
       // 所有点的y坐标应相同
-      points.forEach(point => expect(point.y).toBe(10));
+      points.forEach((point) => expect(point.y).toBe(10));
       // x坐标应均匀分布
       expect(points[0]!.x).toBe(0);
       expect(points[1]!.x).toBe(25);
@@ -35,7 +35,7 @@ describe('LineShapeGenerator', () => {
 
       expect(points).toHaveLength(5);
       // 所有点的x坐标应相同
-      points.forEach(point => expect(point.x).toBe(50));
+      points.forEach((point) => expect(point.x).toBe(50));
       // y坐标应均匀分布
       expect(points[0]!.y).toBe(0);
       expect(points[1]!.y).toBe(50);
@@ -55,7 +55,7 @@ describe('LineShapeGenerator', () => {
 
       expect(points).toHaveLength(5);
       // 对角线上的点应满足 x === y
-      points.forEach(point => expect(point.x).toBe(point.y));
+      points.forEach((point) => expect(point.x).toBe(point.y));
       // 均匀分布
       expect(points[0]!.x).toBe(0);
       expect(points[2]!.x).toBe(50);
@@ -150,7 +150,7 @@ describe('LineShapeGenerator', () => {
       const points = generator.generatePoints();
 
       expect(points).toHaveLength(5);
-      points.forEach(p => {
+      points.forEach((p) => {
         expect(p.x).toBe(50);
         expect(p.y).toBe(50);
       });
@@ -275,9 +275,9 @@ describe('LineShapeGenerator', () => {
       expect(frames).toHaveLength(3);
       expect(frames[0]).toHaveLength(5);
       // 第一帧progress=0，y不变；后续帧progress>0，y应大于0
-      frames[0]!.forEach(point => expect(point.y).toBe(0));
-      frames[1]!.forEach(point => expect(point.y).toBeGreaterThan(0));
-      frames[2]!.forEach(point => expect(point.y).toBeGreaterThan(0));
+      frames[0]!.forEach((point) => expect(point.y).toBe(0));
+      frames[1]!.forEach((point) => expect(point.y).toBeGreaterThan(0));
+      frames[2]!.forEach((point) => expect(point.y).toBeGreaterThan(0));
     });
   });
 
@@ -317,7 +317,7 @@ describe('LineShapeGenerator', () => {
       const points = generator.generatePoints();
 
       expect(points).toHaveLength(10);
-      points.forEach(p => {
+      points.forEach((p) => {
         expect(p.x).toBe(0);
         expect(p.y).toBe(0);
       });

@@ -13,7 +13,7 @@ export enum BehaviorNodeStatus {
   /** 运行中 */
   RUNNING = 'running',
   /** 错误 */
-  ERROR = 'error'
+  ERROR = 'error',
 }
 
 /**
@@ -26,25 +26,25 @@ export interface BehaviorNodeInterface {
   name: string;
   /** 节点类型 */
   type: string;
-  
+
   /**
    * 执行节点
    * @param context 行为树上下文
    * @returns 执行状态
    */
   execute(context: any): BehaviorNodeStatus;
-  
+
   /**
    * 重置节点状态
    */
   reset(): void;
-  
+
   /**
    * 获取节点状态
    * @returns 当前状态
    */
   getStatus(): BehaviorNodeStatus;
-  
+
   /**
    * 设置节点状态
    * @param status 新状态
@@ -61,19 +61,19 @@ export interface CompositeNodeInterface extends BehaviorNodeInterface {
    * @param child 子节点
    */
   addChild(child: BehaviorNodeInterface): void;
-  
+
   /**
    * 获取子节点列表
    * @returns 子节点列表
    */
   getChildren(): BehaviorNodeInterface[];
-  
+
   /**
    * 移除子节点
    * @param child 要移除的子节点
    */
   removeChild(child: BehaviorNodeInterface): void;
-  
+
   /**
    * 清空子节点
    */
@@ -89,7 +89,7 @@ export interface DecoratorNodeInterface extends BehaviorNodeInterface {
    * @param child 子节点
    */
   setChild(child: BehaviorNodeInterface): void;
-  
+
   /**
    * 获取子节点
    * @returns 子节点
@@ -107,31 +107,31 @@ export interface BehaviorTreeInterface {
   name: string;
   /** 根节点 */
   root: BehaviorNodeInterface;
-  
+
   /**
    * 设置根节点
    * @param root 根节点
    */
   setRoot(root: BehaviorNodeInterface): void;
-  
+
   /**
    * 获取根节点
    * @returns 根节点
    */
   getRoot(): BehaviorNodeInterface;
-  
+
   /**
    * 执行行为树
    * @param context 行为树上下文
    * @returns 执行结果
    */
   execute(context: any): BehaviorNodeStatus;
-  
+
   /**
    * 重置行为树
    */
   reset(): void;
-  
+
   /**
    * 获取当前状态
    * @returns 当前状态

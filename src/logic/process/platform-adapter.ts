@@ -20,15 +20,20 @@ declare global {
  */
 export const isTestEnvironment = (): boolean => {
   try {
-    // 在浏览器环境中检查Vitest
+    // Vitest 会在 Node 环境中设置 process.env.VITEST
+    const globalProcess = (globalThis as any).process;
+    if (globalProcess?.env?.VITEST) {
+      return true;
+    }
+
+    // 在浏览器环境中检查 Vitest 标记
     if (typeof window !== 'undefined') {
       return (window as any).__VITEST__ !== undefined;
     }
-    
+
     // 检查是否存在测试环境标记
-    return (globalThis as any).VITEST !== undefined || 
-           (globalThis as any).__VITEST__ !== undefined;
-  } catch (error) {
+    return (globalThis as any).VITEST !== undefined || (globalThis as any).__VITEST__ !== undefined;
+  } catch {
     // 捕获任何错误，在非测试环境中返回false
     return false;
   }
@@ -52,17 +57,23 @@ export interface EnvironmentInfo {
  */
 export const getEnvironment = (): EnvironmentInfo => {
   const env: EnvironmentInfo = {
-    isNode: typeof (globalThis as any).process !== 'undefined' && (globalThis as any).process.versions && (globalThis as any).process.versions.node !== undefined,
+    isNode:
+      typeof (globalThis as any).process !== 'undefined' &&
+      (globalThis as any).process.versions &&
+      (globalThis as any).process.versions.node !== undefined,
     isBrowser: typeof window !== 'undefined' && typeof window.document !== 'undefined',
-    isWorker: typeof self === 'object' && self.constructor && self.constructor.name === 'DedicatedWorkerGlobalScope',
-    isTest: isTestEnvironment()
+    isWorker:
+      typeof self === 'object' &&
+      self.constructor &&
+      self.constructor.name === 'DedicatedWorkerGlobalScope',
+    isTest: isTestEnvironment(),
   };
-  
+
   // 检测特定游戏引擎环境
   if (typeof window !== 'undefined') {
     env.isCocos = window.cc !== undefined;
     env.isUnity = window.Unity !== undefined;
   }
-  
+
   return env;
 };

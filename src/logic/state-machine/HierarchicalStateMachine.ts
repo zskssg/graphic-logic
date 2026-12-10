@@ -30,14 +30,21 @@ export class HierarchicalStateMachine extends BaseStateMachine {
    * @param initialStateName 初始状态名称
    */
   public override initialize(initialStateName: string): void {
-    const initialState = this.states.get(initialStateName);
+    const resolvedStateName = this.resolveDefaultState(initialStateName);
+    const initialState = this.states.get(resolvedStateName);
     if (!initialState) {
       throw new Error(`State "${initialStateName}" not found`);
     }
 
+    // 重新初始化时先退出当前活动路径（从叶到根）
+    for (let i = this.activeStatePath.length - 1; i >= 0; i--) {
+      const previousState = this.states.get(this.activeStatePath[i]!);
+      previousState?.exit(this.context);
+    }
+
     // 构建状态路径
-    this.activeStatePath = this.buildStatePath(initialStateName);
-    
+    this.activeStatePath = this.buildStatePath(resolvedStateName);
+
     // 从根状态开始进入
     for (const stateName of this.activeStatePath) {
       const state = this.states.get(stateName);
@@ -46,7 +53,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
       }
     }
 
-    this.currentState = initialStateName;
+    this.currentState = resolvedStateName;
   }
 
   /**
@@ -63,7 +70,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
     }
 
     // 检查转换
-    this.checkTransitions();
+    this.checkTransitions(deltaTime);
   }
 
   /**
@@ -75,18 +82,20 @@ export class HierarchicalStateMachine extends BaseStateMachine {
       throw new Error(`State "${stateName}" not found`);
     }
 
-    if (this.currentState === stateName) {
+    const resolvedStateName = this.resolveDefaultState(stateName);
+
+    if (this.currentState === resolvedStateName) {
       return;
     }
 
-    const newStatePath = this.buildStatePath(stateName);
+    const newStatePath = this.buildStatePath(resolvedStateName);
     const commonPrefix = this.findCommonPrefix(this.activeStatePath, newStatePath);
 
     // 退出不再活动的状态（从叶到公共前缀）
     for (let i = this.activeStatePath.length - 1; i >= commonPrefix; i--) {
-      const stateName = this.activeStatePath[i];
-      if (stateName) {
-        const state = this.states.get(stateName);
+      const pathStateName = this.activeStatePath[i];
+      if (pathStateName) {
+        const state = this.states.get(pathStateName);
         if (state) {
           state.exit(this.context);
         }
@@ -94,10 +103,10 @@ export class HierarchicalStateMachine extends BaseStateMachine {
     }
 
     // 进入新的状态（从公共前缀到新状态）
-    for (let i = commonPrefix; i< newStatePath.length; i++) {
-      const stateName = newStatePath[i];
-      if (stateName) {
-        const state = this.states.get(stateName);
+    for (let i = commonPrefix; i < newStatePath.length; i++) {
+      const pathStateName = newStatePath[i];
+      if (pathStateName) {
+        const state = this.states.get(pathStateName);
         if (state) {
           state.enter(this.context);
         }
@@ -105,7 +114,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
     }
 
     this.activeStatePath = newStatePath;
-    this.currentState = stateName;
+    this.currentState = resolvedStateName;
   }
 
   /**
@@ -114,6 +123,29 @@ export class HierarchicalStateMachine extends BaseStateMachine {
    */
   public getActiveStates(): string[] {
     return [...this.activeStatePath];
+  }
+
+  /**
+   * 解析状态的默认子状态链
+   * @param stateName 状态名称
+   * @returns 最终进入的状态名称
+   */
+  private resolveDefaultState(stateName: string): string {
+    let currentStateName = stateName;
+    const visited = new Set<string>();
+
+    while (!visited.has(currentStateName)) {
+      visited.add(currentStateName);
+      const state = this.states.get(currentStateName) as HierarchicalStateInterface | undefined;
+
+      if (!state?.defaultChild || !this.states.has(state.defaultChild)) {
+        break;
+      }
+
+      currentStateName = state.defaultChild;
+    }
+
+    return currentStateName;
   }
 
   /**
@@ -129,7 +161,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
       path.unshift(currentStateName);
       const state = this.states.get(currentStateName);
       if (!state) break;
-      
+
       const hierarchicalState = state as HierarchicalStateInterface;
       currentStateName = hierarchicalState.parent || '';
     }
@@ -145,7 +177,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
    */
   private findCommonPrefix(path1: string[], path2: string[]): number {
     let length = 0;
-    while (length< path1.length && length < path2.length && path1[length] === path2[length]) {
+    while (length < path1.length && length < path2.length && path1[length] === path2[length]) {
       length++;
     }
     return length;

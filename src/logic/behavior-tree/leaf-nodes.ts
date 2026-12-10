@@ -220,6 +220,17 @@ export class WaitNode extends LeafNode {
   }
 }
 
+/** 日志级别 */
+type LogLevel = 'info' | 'warn' | 'error' | 'debug';
+
+/**
+ * 判断字符串是否为合法日志级别
+ * @param value 待判断的值
+ * @returns 是否为日志级别
+ */
+const isLogLevel = (value: string | undefined): value is LogLevel =>
+  value === 'info' || value === 'warn' || value === 'error' || value === 'debug';
+
 /**
  * 日志节点
  * 记录日志并返回成功
@@ -228,24 +239,36 @@ export class LogNode extends LeafNode {
   /** 日志消息 */
   private message: string;
   /** 日志级别 */
-  private level: 'info' | 'warn' | 'error' | 'debug';
+  private level: LogLevel;
 
   /**
-   * 构造函数
+   * 构造函数（消息优先，文档推荐用法）
+   * @param id 节点ID
+   * @param message 日志消息
+   * @param level 日志级别
+   */
+  constructor(id: string, message: string, level?: LogLevel);
+  /**
+   * 构造函数（兼容旧版名称优先用法）
    * @param id 节点ID
    * @param name 节点名称
    * @param message 日志消息
    * @param level 日志级别
    */
-  constructor(
-    id: string, 
-    name: string = 'Log', 
-    message: string, 
-    level: 'info' | 'warn' | 'error' | 'debug' = 'info'
-  ) {
-    super(id, name);
-    this.message = message;
-    this.level = level;
+  constructor(id: string, name: string, message: string, level?: LogLevel);
+  constructor(id: string, arg2: string, arg3?: string, arg4?: string) {
+    const messageFirst = arguments.length <= 2 || (arguments.length === 3 && isLogLevel(arg3));
+
+    if (messageFirst) {
+      super(id, 'Log');
+      this.message = arg2;
+      this.level = isLogLevel(arg3) ? arg3 : 'info';
+      return;
+    }
+
+    super(id, arg2);
+    this.message = arg3 ?? '';
+    this.level = isLogLevel(arg4) ? arg4 : 'info';
   }
 
   /**

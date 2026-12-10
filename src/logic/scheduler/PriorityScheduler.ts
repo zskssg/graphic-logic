@@ -25,25 +25,25 @@ export class PriorityScheduler extends BaseScheduler {
    * @returns 任务ID
    */
   public override addTask(
-    time: number, 
-    action: () => void, 
-    id?: string, 
+    time: number,
+    action: () => void,
+    id?: string,
     once: boolean = true,
-    priority: number = 0
+    priority: number = 0,
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+    const taskId = this.createTaskId(id);
+
     const task: PriorityTaskInterface = {
       id: taskId,
       time: time,
       action: action,
       once: once,
-      priority: priority
+      priority: priority,
     };
 
     this.tasks.push(task);
     this.sortTasks();
-    
+
     return taskId;
   }
 

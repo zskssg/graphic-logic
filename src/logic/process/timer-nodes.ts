@@ -6,8 +6,12 @@ import { isTestEnvironment } from './platform-adapter';
  * 支持定时触发执行
  */
 export class TimerNode extends BaseProcessNode {
-  /** 定时器ID */
-  private timerId: any = null;
+  /** 等待中的定时器 */
+  private pendingTimers: Set<{
+    timerId: any;
+    resolve: (value: any) => void;
+    context: any;
+  }> = new Set();
 
   /**
    * 构造函数
@@ -20,7 +24,7 @@ export class TimerNode extends BaseProcessNode {
     id: string,
     name: string,
     private delay: number,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -30,24 +34,33 @@ export class TimerNode extends BaseProcessNode {
    * @param _context 流程上下文（未使用）
    * @returns 执行结果（Promise）
    */
-  public execute(_context: any): Promise<any> {
+  public execute(context: any): Promise<any> {
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
-        timer: 'completed', 
+      return Promise.resolve({
+        timer: 'completed',
         delay: this.delay,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
     }
-    
+
     return new Promise((resolve) => {
-      this.timerId = setTimeout(() => {
-        resolve({ 
-          timer: 'completed', 
+      const entry = {
+        timerId: null as any,
+        resolve,
+        context,
+      };
+
+      entry.timerId = setTimeout(() => {
+        this.pendingTimers.delete(entry);
+        resolve({
+          timer: 'completed',
           delay: this.delay,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
       }, this.delay);
+
+      this.pendingTimers.add(entry);
     });
   }
 
@@ -62,13 +75,23 @@ export class TimerNode extends BaseProcessNode {
   }
 
   /**
-   * 取消定时器
+   * 取消等待中的定时器
+   * @param context 流程上下文（传入时只取消该实例的定时器）
    */
-  public cancel(): void {
-    if (this.timerId) {
-      clearTimeout(this.timerId);
-      this.timerId = null;
-    }
+  public override cancel(context?: any): void {
+    this.pendingTimers.forEach((entry) => {
+      if (context !== undefined && entry.context !== context) {
+        return;
+      }
+
+      clearTimeout(entry.timerId);
+      entry.resolve({
+        timer: 'cancelled',
+        delay: this.delay,
+        timestamp: Date.now(),
+      });
+      this.pendingTimers.delete(entry);
+    });
   }
 }
 
@@ -77,6 +100,14 @@ export class TimerNode extends BaseProcessNode {
  * 基于相对时间的延迟执行
  */
 export class DelayNode extends BaseProcessNode {
+  /** 等待中的延迟定时器 */
+  private pendingTimers: Set<{
+    timerId: any;
+    resolve: (value: any) => void;
+    startTime: number;
+    context: any;
+  }> = new Set();
+
   /**
    * 构造函数
    * @param id 节点ID
@@ -88,7 +119,7 @@ export class DelayNode extends BaseProcessNode {
     id: string,
     name: string,
     private delay: number,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -99,23 +130,35 @@ export class DelayNode extends BaseProcessNode {
    * @returns 执行结果（Promise）
    */
   public execute(context: any): Promise<any> {
+    const startTime = context.startTime || Date.now();
+
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
-        delay: 'completed', 
+      return Promise.resolve({
+        delay: 'completed',
         duration: this.delay,
-        startTime: context.startTime || Date.now()
+        startTime,
       });
     }
-    
+
     return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ 
-          delay: 'completed', 
+      const entry = {
+        timerId: null as any,
+        resolve,
+        startTime,
+        context,
+      };
+
+      entry.timerId = setTimeout(() => {
+        this.pendingTimers.delete(entry);
+        resolve({
+          delay: 'completed',
           duration: this.delay,
-          startTime: context.startTime || Date.now()
+          startTime,
         });
       }, this.delay);
+
+      this.pendingTimers.add(entry);
     });
   }
 
@@ -128,6 +171,26 @@ export class DelayNode extends BaseProcessNode {
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
   }
+
+  /**
+   * 取消等待中的延迟定时器
+   * @param context 流程上下文（传入时只取消该实例的定时器）
+   */
+  public override cancel(context?: any): void {
+    this.pendingTimers.forEach((entry) => {
+      if (context !== undefined && entry.context !== context) {
+        return;
+      }
+
+      clearTimeout(entry.timerId);
+      entry.resolve({
+        delay: 'cancelled',
+        duration: this.delay,
+        startTime: entry.startTime,
+      });
+      this.pendingTimers.delete(entry);
+    });
+  }
 }
 
 /**
@@ -135,6 +198,13 @@ export class DelayNode extends BaseProcessNode {
  * 支持基于cron表达式的定时执行
  */
 export class CronNode extends BaseProcessNode {
+  /** 等待中的定时器 */
+  private pendingTimers: Set<{
+    timerId: any;
+    resolve: (value: any) => void;
+    context: any;
+  }> = new Set();
+
   /**
    * 构造函数
    * @param id 节点ID
@@ -146,7 +216,7 @@ export class CronNode extends BaseProcessNode {
     id: string,
     name: string,
     private cronExpression: string,
-    private nextNodeId: string
+    private nextNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -156,26 +226,35 @@ export class CronNode extends BaseProcessNode {
    * @param _context 流程上下文（未使用）
    * @returns 执行结果（Promise）
    */
-  public execute(_context: any): Promise<any> {
+  public execute(context: any): Promise<any> {
     const mockNextExecution = Date.now() + 1000;
-    
+
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
-      return Promise.resolve({ 
+      return Promise.resolve({
         cron: 'triggered',
         expression: this.cronExpression,
-        nextExecution: mockNextExecution
+        nextExecution: mockNextExecution,
       });
     }
-    
+
     return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ 
+      const entry = {
+        timerId: null as any,
+        resolve,
+        context,
+      };
+
+      entry.timerId = setTimeout(() => {
+        this.pendingTimers.delete(entry);
+        resolve({
           cron: 'triggered',
           expression: this.cronExpression,
-          nextExecution: mockNextExecution
+          nextExecution: mockNextExecution,
         });
       }, 1000);
+
+      this.pendingTimers.add(entry);
     });
   }
 
@@ -187,5 +266,25 @@ export class CronNode extends BaseProcessNode {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
+  }
+
+  /**
+   * 取消等待中的定时器
+   * @param context 流程上下文（传入时只取消该实例的定时器）
+   */
+  public override cancel(context?: any): void {
+    this.pendingTimers.forEach((entry) => {
+      if (context !== undefined && entry.context !== context) {
+        return;
+      }
+
+      clearTimeout(entry.timerId);
+      entry.resolve({
+        cron: 'cancelled',
+        expression: this.cronExpression,
+        nextExecution: Date.now(),
+      });
+      this.pendingTimers.delete(entry);
+    });
   }
 }

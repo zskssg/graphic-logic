@@ -46,7 +46,7 @@ export class ProcessTemplate implements ProcessTemplateInterface {
     public id: string,
     public name: string,
     private templateFunction: (parameters: Record<string, any>) => any,
-    public description: string = ''
+    public description: string = '',
   ) {}
 
   /**
@@ -148,15 +148,15 @@ export const PREDEFINED_TEMPLATES = {
       '延迟流程模板',
       (parameters) => {
         const { delay = 1000, processId = 'delay-process' } = parameters;
-        
+
         const process = new ProcessDefinition(processId, '延迟流程', 'start');
         process.addNode(new StartNode('start', '开始', 'delay'));
         process.addNode(new DelayNode('delay', '延迟', delay, 'end'));
         process.addNode(new EndNode('end', '结束'));
-        
+
         return process;
       },
-      '创建包含延迟节点的流程'
+      '创建包含延迟节点的流程',
     );
   },
 
@@ -169,37 +169,41 @@ export const PREDEFINED_TEMPLATES = {
       '循环流程模板',
       (parameters) => {
         const { iterations = 3, processId = 'loop-process' } = parameters;
-        
+
         const process = new ProcessDefinition(processId, '循环流程', 'start');
         process.addNode(new StartNode('start', '开始', 'loop'));
-        
+
         // 创建循环节点
-        process.addNode(new LoopNode(
-          'loop',
-          '循环',
-          (context: any) => (context.counter || 0)< iterations,
-          'body',
-          'end'
-        ));
-        
+        process.addNode(
+          new LoopNode(
+            'loop',
+            '循环',
+            (context: any) => (context.counter || 0) < iterations,
+            'body',
+            'end',
+          ),
+        );
+
         // 循环体
-        process.addNode(new TaskNode(
-          'body',
-          '循环体',
-          (context: any) =>{
-            context.counter = (context.counter || 0) + 1;
-            return { counter: context.counter };
-          },
-          'continue'
-        ));
-        
+        process.addNode(
+          new TaskNode(
+            'body',
+            '循环体',
+            (context: any) => {
+              context.counter = (context.counter || 0) + 1;
+              return { counter: context.counter };
+            },
+            'continue',
+          ),
+        );
+
         // 继续节点
         process.addNode(new ContinueNode('continue', '继续', 'loop'));
         process.addNode(new EndNode('end', '结束'));
-        
+
         return process;
       },
-      '创建包含循环节点的流程'
+      '创建包含循环节点的流程',
     );
-  }
+  },
 };

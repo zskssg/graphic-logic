@@ -108,6 +108,16 @@ pnpm test
 
 # 类型检查
 pnpm typecheck
+
+# 代码检查
+pnpm lint
+
+# 格式检查与格式化
+pnpm format:check
+pnpm format
+
+# 提交前完整校验（lint + format + typecheck + test）
+pnpm check
 ```
 
 ### 项目结构

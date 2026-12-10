@@ -18,7 +18,7 @@ export class LoopNode extends BaseProcessNode {
     name: string,
     private condition: (context: any) => boolean,
     private bodyNodeId: string,
-    private exitNodeId: string
+    private exitNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -59,7 +59,7 @@ export class ContinueNode extends BaseProcessNode {
   constructor(
     id: string,
     name: string,
-    private loopNodeId: string
+    private loopNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -89,8 +89,10 @@ export class ContinueNode extends BaseProcessNode {
  * 支持集合遍历
  */
 export class ForEachNode extends BaseProcessNode {
-  /** 当前迭代索引 */
+  /** 当前迭代索引（非对象上下文时使用） */
   private currentIndex: number = 0;
+  /** 按流程上下文隔离的迭代索引 */
+  private contextIndexes: WeakMap<object, number> = new WeakMap();
 
   /**
    * 构造函数
@@ -107,7 +109,7 @@ export class ForEachNode extends BaseProcessNode {
     private collectionKey: string,
     private itemKey: string,
     private bodyNodeId: string,
-    private exitNodeId: string
+    private exitNodeId: string,
   ) {
     super(id, name, 'task');
   }
@@ -118,18 +120,19 @@ export class ForEachNode extends BaseProcessNode {
    * @returns 执行结果
    */
   public execute(context: any): any {
-    const collection = context[this.collectionKey] || [];
-    
-    if (this.currentIndex< collection.length) {
-      context[this.itemKey] = collection[this.currentIndex];
-      context['forEachIndex'] = this.currentIndex;
+    const index = this.resolveIndex(context);
+    const collection = context?.[this.collectionKey] || [];
+
+    if (index < collection.length) {
+      context[this.itemKey] = collection[index];
+      context['forEachIndex'] = index;
       context['forEachTotal'] = collection.length;
     }
-    
+
     return {
       forEach: 'evaluated',
-      index: this.currentIndex,
-      total: collection.length
+      index,
+      total: collection.length,
     };
   }
 
@@ -140,22 +143,62 @@ export class ForEachNode extends BaseProcessNode {
    * @returns 下一个节点ID
    */
   public getNextNodeId(context: any, _result?: any): string {
-    const collection = context[this.collectionKey] || [];
-    return this.currentIndex< collection.length ? this.bodyNodeId : this.exitNodeId;
+    const collection = context?.[this.collectionKey] || [];
+    return this.resolveIndex(context) < collection.length ? this.bodyNodeId : this.exitNodeId;
   }
 
   /**
    * 递增迭代索引
+   * @param context 流程上下文（传入时按实例隔离）
    */
-  public incrementIndex(): void {
-    this.currentIndex++;
+  public incrementIndex(context?: any): void {
+    this.storeIndex(context, this.resolveIndex(context) + 1);
   }
 
   /**
    * 重置迭代索引
+   * @param context 流程上下文（传入时按实例隔离）
    */
-  public resetIndex(): void {
+  public resetIndex(context?: any): void {
+    if (this.isObjectContext(context)) {
+      this.contextIndexes.delete(context);
+      return;
+    }
     this.currentIndex = 0;
+  }
+
+  /**
+   * 读取当前上下文对应的迭代索引
+   * @param context 流程上下文
+   * @returns 迭代索引
+   */
+  private resolveIndex(context: any): number {
+    if (this.isObjectContext(context)) {
+      return this.contextIndexes.get(context) ?? 0;
+    }
+    return this.currentIndex;
+  }
+
+  /**
+   * 写入当前上下文对应的迭代索引
+   * @param context 流程上下文
+   * @param index 迭代索引
+   */
+  private storeIndex(context: any, index: number): void {
+    if (this.isObjectContext(context)) {
+      this.contextIndexes.set(context, index);
+      return;
+    }
+    this.currentIndex = index;
+  }
+
+  /**
+   * 判断上下文是否可作为 WeakMap 的键
+   * @param context 流程上下文
+   * @returns 是否为对象或函数
+   */
+  private isObjectContext(context: any): context is object {
+    return (typeof context === 'object' && context !== null) || typeof context === 'function';
   }
 }
 
@@ -173,7 +216,7 @@ export class ForEachContinueNode extends BaseProcessNode {
   constructor(
     id: string,
     name: string,
-    private forEachNodeId: string
+    private forEachNodeId: string,
   ) {
     super(id, name, 'task');
   }

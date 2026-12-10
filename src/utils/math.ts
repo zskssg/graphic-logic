@@ -29,7 +29,13 @@ export function lerp(a: number, b: number, t: number): number {
  * @param outMax 输出范围最大值
  * @returns 映射后的值
  */
-export function map(value: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
+export function map(
+  value: number,
+  inMin: number,
+  inMax: number,
+  outMin: number,
+  outMax: number,
+): number {
   return ((value - inMin) / (inMax - inMin)) * (outMax - outMin) + outMin;
 }
 
@@ -146,8 +152,14 @@ export function roundToPrecision(value: number, precision: number): number {
  * @param radius 圆半径
  * @returns 是否在圆内
  */
-export function isPointInCircle(px: number, py: number, cx: number, cy: number, radius: number): boolean {
-  return distanceSquared(px, py, cx, cy)<= radius * radius;
+export function isPointInCircle(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  radius: number,
+): boolean {
+  return distanceSquared(px, py, cx, cy) <= radius * radius;
 }
 
 /**
@@ -160,6 +172,13 @@ export function isPointInCircle(px: number, py: number, cx: number, cy: number, 
  * @param rh 矩形高度
  * @returns 是否在矩形内
  */
-export function isPointInRectangle(px: number, py: number, rx: number, ry: number, rw: number, rh: number): boolean {
+export function isPointInRectangle(
+  px: number,
+  py: number,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+): boolean {
   return px >= rx && px <= rx + rw && py >= ry && py <= ry + rh;
 }

@@ -7,10 +7,15 @@ import { LeafNode } from './nodes';
  */
 export class AsyncNode extends LeafNode {
   private asyncAction: (context: any) => Promise<BehaviorNodeStatus>;
-  private pendingPromise: Promise<BehaviorNodeStatus>| null = null;
+  private pendingPromise: Promise<BehaviorNodeStatus> | null = null;
   private result: BehaviorNodeStatus | null = null;
+  private generation: number = 0;
 
-  constructor(id: string, asyncAction: (context: any) => Promise<BehaviorNodeStatus>, name: string = 'Async') {
+  constructor(
+    id: string,
+    asyncAction: (context: any) => Promise<BehaviorNodeStatus>,
+    name: string = 'Async',
+  ) {
     super(id, name);
     this.asyncAction = asyncAction;
   }
@@ -27,13 +32,20 @@ export class AsyncNode extends LeafNode {
 
     // 如果没有挂起的Promise，创建一个
     if (!this.pendingPromise) {
-      this.pendingPromise = this.asyncAction(context).then((status) => {
-        this.result = status;
-        return status;
-      }).catch(() => {
-        this.result = BehaviorNodeStatus.ERROR;
-        return BehaviorNodeStatus.ERROR;
-      });
+      const generation = this.generation;
+      this.pendingPromise = this.asyncAction(context)
+        .then((status) => {
+          if (generation === this.generation) {
+            this.result = status;
+          }
+          return status;
+        })
+        .catch(() => {
+          if (generation === this.generation) {
+            this.result = BehaviorNodeStatus.ERROR;
+          }
+          return BehaviorNodeStatus.ERROR;
+        });
     }
 
     // 返回RUNNING状态，等待异步操作完成
@@ -43,6 +55,7 @@ export class AsyncNode extends LeafNode {
 
   public override reset(): void {
     super.reset();
+    this.generation++;
     this.pendingPromise = null;
     this.result = null;
   }
@@ -56,7 +69,11 @@ export class CoroutineNode extends LeafNode {
   private coroutine: (context: any) => Generator<BehaviorNodeStatus, BehaviorNodeStatus, void>;
   private generator: Generator<BehaviorNodeStatus, BehaviorNodeStatus, void> | null = null;
 
-  constructor(id: string, coroutine: (context: any) => Generator<BehaviorNodeStatus, BehaviorNodeStatus, void>, name: string = 'Coroutine') {
+  constructor(
+    id: string,
+    coroutine: (context: any) => Generator<BehaviorNodeStatus, BehaviorNodeStatus, void>,
+    name: string = 'Coroutine',
+  ) {
     super(id, name);
     this.coroutine = coroutine;
   }
@@ -69,7 +86,7 @@ export class CoroutineNode extends LeafNode {
 
     try {
       const result = this.generator.next();
-      
+
       if (result.done) {
         const status = result.value;
         this.generator = null;
@@ -80,7 +97,7 @@ export class CoroutineNode extends LeafNode {
         this.setStatus(status);
         return status;
       }
-    } catch (error) {
+    } catch {
       this.generator = null;
       this.setStatus(BehaviorNodeStatus.ERROR);
       return BehaviorNodeStatus.ERROR;
@@ -121,9 +138,9 @@ export class EventNode extends LeafNode {
       // 将事件数据保存到上下文中
       context.event = {
         name: this.eventName,
-        data: this.eventData
+        data: this.eventData,
       };
-      
+
       this.eventReceived = false;
       this.eventData = null;
       this.setStatus(BehaviorNodeStatus.SUCCESS);
@@ -149,7 +166,12 @@ export class ParameterizedActionNode extends LeafNode {
   private action: (context: any, params: any) => BehaviorNodeStatus;
   private params: any;
 
-  constructor(id: string, action: (context: any, params: any) => BehaviorNodeStatus, params: any = {}, name: string = 'ParameterizedAction') {
+  constructor(
+    id: string,
+    action: (context: any, params: any) => BehaviorNodeStatus,
+    params: any = {},
+    name: string = 'ParameterizedAction',
+  ) {
     super(id, name);
     this.action = action;
     this.params = params;
@@ -178,7 +200,12 @@ export class DynamicConditionNode extends LeafNode {
   private condition: (context: any, params: any) => boolean;
   private params: any;
 
-  constructor(id: string, condition: (context: any, params: any) => boolean, params: any = {}, name: string = 'DynamicCondition') {
+  constructor(
+    id: string,
+    condition: (context: any, params: any) => boolean,
+    params: any = {},
+    name: string = 'DynamicCondition',
+  ) {
     super(id, name);
     this.condition = condition;
     this.params = params;

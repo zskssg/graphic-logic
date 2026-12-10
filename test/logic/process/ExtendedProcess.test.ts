@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import {
   ProcessEngine,
   ProcessDefinition,
@@ -14,7 +15,7 @@ import {
   ForEachContinueNode,
   ProcessTemplateManager,
   ProcessTemplate,
-  PREDEFINED_TEMPLATES
+  PREDEFINED_TEMPLATES,
 } from '../../../src/logic/process';
 
 describe('Extended Process Features', () => {
@@ -22,6 +23,10 @@ describe('Extended Process Features', () => {
 
   beforeEach(() => {
     processEngine = new ProcessEngine();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('Timer and Delay Nodes', () => {
@@ -78,6 +83,79 @@ describe('Extended Process Features', () => {
 
       expect(result).toBeDefined();
     });
+
+    it('should settle TimerNode promise when cancelled', async () => {
+      vi.stubEnv('VITEST', '');
+      const node = new TimerNode('timer', 'Timer', 5000, 'end');
+      const promise = node.execute({});
+
+      node.cancel();
+
+      await expect(promise).resolves.toMatchObject({ timer: 'cancelled' });
+    });
+
+    it('should settle DelayNode promise when cancelled', async () => {
+      vi.stubEnv('VITEST', '');
+      const node = new DelayNode('delay', 'Delay', 5000, 'end');
+      const promise = node.execute({});
+
+      node.cancel();
+
+      await expect(promise).resolves.toMatchObject({ delay: 'cancelled' });
+    });
+
+    it('should cancel an in-flight process promptly', async () => {
+      vi.stubEnv('VITEST', '');
+      const process = new ProcessDefinition('cancel-process', 'Cancel Process', 'start');
+
+      process.addNode(new StartNode('start', 'Start', 'timer'));
+      process.addNode(new TimerNode('timer', 'Timer', 5000, 'end'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const instance = processEngine.createInstance('cancel-process');
+      const startTime = Date.now();
+      const execution = instance.execute();
+
+      setTimeout(() => instance.cancel(), 10);
+
+      await execution;
+
+      expect(instance.status).toBe('cancelled');
+      expect(Date.now() - startTime).toBeLessThan(1000);
+    });
+
+    it('should cancel only the targeted process instance', async () => {
+      vi.stubEnv('VITEST', '');
+      const process = new ProcessDefinition(
+        'cancel-isolation-process',
+        'Cancel Isolation',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'timer'));
+      process.addNode(new TimerNode('timer', 'Timer', 5000, 'end'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const first = processEngine.createInstance('cancel-isolation-process');
+      const second = processEngine.createInstance('cancel-isolation-process');
+
+      const firstExecution = first.execute();
+      const secondExecution = second.execute();
+
+      setTimeout(() => first.cancel(), 10);
+
+      await firstExecution;
+      expect(first.status).toBe('cancelled');
+      expect(second.status).toBe('running');
+
+      second.cancel();
+      await secondExecution;
+      expect(second.status).toBe('cancelled');
+    });
   });
 
   describe('Loop and Iteration', () => {
@@ -89,24 +167,22 @@ describe('Extended Process Features', () => {
       process.addNode(new StartNode('start', 'Start', 'loop'));
 
       // 创建循环节点
-      process.addNode(new LoopNode(
-        'loop',
-        'Loop',
-        (context) => (context.counter || 0) < 3,
-        'body',
-        'end'
-      ));
+      process.addNode(
+        new LoopNode('loop', 'Loop', (context) => (context.counter || 0) < 3, 'body', 'end'),
+      );
 
       // 循环体
-      process.addNode(new TaskNode(
-        'body',
-        'Loop Body',
-        (context) => {
-          context.counter = (context.counter || 0) + 1;
-          return { counter: context.counter };
-        },
-        'continue'
-      ));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'Loop Body',
+          (context) => {
+            context.counter = (context.counter || 0) + 1;
+            return { counter: context.counter };
+          },
+          'continue',
+        ),
+      );
 
       // 继续节点
       process.addNode(new ContinueNode('continue', 'Continue', 'loop'));
@@ -129,28 +205,23 @@ describe('Extended Process Features', () => {
       process.addNode(new StartNode('start', 'Start', 'foreach'));
 
       // 创建ForEach节点
-      process.addNode(new ForEachNode(
-        'foreach',
-        'ForEach',
-        'items',
-        'currentItem',
-        'body',
-        'end'
-      ));
+      process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
 
       // 循环体
-      process.addNode(new TaskNode(
-        'body',
-        'ForEach Body',
-        (context) => {
-          if (!context.processedItems) {
-            context.processedItems = [];
-          }
-          context.processedItems.push(context.currentItem);
-          return { item: context.currentItem };
-        },
-        'continue'
-      ));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'ForEach Body',
+          (context) => {
+            if (!context.processedItems) {
+              context.processedItems = [];
+            }
+            context.processedItems.push(context.currentItem);
+            return { item: context.currentItem };
+          },
+          'continue',
+        ),
+      );
 
       // ForEach继续节点
       process.addNode(new ForEachContinueNode('continue', 'ForEach Continue', 'foreach'));
@@ -161,7 +232,7 @@ describe('Extended Process Features', () => {
 
       // 执行流程
       const result = await processEngine.executeProcess('foreach-process', {
-        items: ['item1', 'item2', 'item3']
+        items: ['item1', 'item2', 'item3'],
       });
 
       expect(result.processedItems).toEqual(['item1', 'item2', 'item3']);
@@ -169,12 +240,16 @@ describe('Extended Process Features', () => {
 
     it('should handle empty collection in ForEachNode', async () => {
       // 创建流程定义
-      const process = new ProcessDefinition('empty-foreach-process', 'Empty ForEach Process', 'start');
+      const process = new ProcessDefinition(
+        'empty-foreach-process',
+        'Empty ForEach Process',
+        'start',
+      );
 
       // 添加节点
       process.addNode(new StartNode('start', 'Start', 'foreach'));
       process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
-      process.addNode(new TaskNode('body', 'Body', () => { }, 'continue'));
+      process.addNode(new TaskNode('body', 'Body', () => {}, 'continue'));
       process.addNode(new ForEachContinueNode('continue', 'Continue', 'foreach'));
       process.addNode(new EndNode('end', 'End'));
 
@@ -183,10 +258,95 @@ describe('Extended Process Features', () => {
 
       // 执行流程（空集合）
       const result = await processEngine.executeProcess('empty-foreach-process', {
-        items: []
+        items: [],
       });
 
       expect(result.processedItems).toBeUndefined();
+    });
+
+    it('should reset ForEach index when re-executing the same instance', async () => {
+      const process = new ProcessDefinition(
+        'foreach-reexecute-process',
+        'ForEach Re-execute',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'foreach'));
+      process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'ForEach Body',
+          (context) => {
+            if (!context.processedItems) {
+              context.processedItems = [];
+            }
+            context.processedItems.push(context.currentItem);
+            return null;
+          },
+          'continue',
+        ),
+      );
+      process.addNode(new ForEachContinueNode('continue', 'ForEach Continue', 'foreach'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const instance = processEngine.createInstance('foreach-reexecute-process', {
+        items: ['a', 'b'],
+      });
+      await instance.execute();
+      expect(instance.context.processedItems).toEqual(['a', 'b']);
+
+      instance.context.items = ['c', 'd'];
+      await instance.execute();
+      expect(instance.context.processedItems).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('should isolate ForEach indexes across executions and instances', async () => {
+      const process = new ProcessDefinition(
+        'foreach-isolation-process',
+        'ForEach Isolation',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'foreach'));
+      process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'ForEach Body',
+          (context) => {
+            if (!context.processedItems) {
+              context.processedItems = [];
+            }
+            context.processedItems.push(context.currentItem);
+            return null;
+          },
+          'continue',
+        ),
+      );
+      process.addNode(new ForEachContinueNode('continue', 'ForEach Continue', 'foreach'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const first = await processEngine.executeProcess('foreach-isolation-process', {
+        items: ['a', 'b'],
+      });
+      expect(first.processedItems).toEqual(['a', 'b']);
+
+      const [second, third] = await Promise.all([
+        processEngine.executeProcess('foreach-isolation-process', {
+          items: ['c', 'd', 'e'],
+        }),
+        processEngine.executeProcess('foreach-isolation-process', {
+          items: ['f'],
+        }),
+      ]);
+
+      expect(second.processedItems).toEqual(['c', 'd', 'e']);
+      expect(third.processedItems).toEqual(['f']);
     });
   });
 
@@ -212,7 +372,7 @@ describe('Extended Process Features', () => {
 
           return process;
         },
-        'A custom process template'
+        'A custom process template',
       );
 
       // 注册模板
@@ -221,7 +381,7 @@ describe('Extended Process Features', () => {
       // 创建流程实例
       const process = templateManager.createProcess('custom-template', {
         name: 'My Custom Process',
-        delay: 500
+        delay: 500,
       });
 
       expect(process.name).toBe('My Custom Process');
@@ -243,7 +403,7 @@ describe('Extended Process Features', () => {
 
           return process;
         },
-        'Template with default parameters'
+        'Template with default parameters',
       );
 
       // 设置默认参数
@@ -281,19 +441,29 @@ describe('Extended Process Features', () => {
 
     it('should manage templates', () => {
       // 创建模板
-      const template1 = new ProcessTemplate('template1', 'Template 1', () => {
-        const process = new ProcessDefinition('process1', 'Process 1', 'start');
-        process.addNode(new StartNode('start', 'Start', 'end'));
-        process.addNode(new EndNode('end', 'End'));
-        return process;
-      }, '');
+      const template1 = new ProcessTemplate(
+        'template1',
+        'Template 1',
+        () => {
+          const process = new ProcessDefinition('process1', 'Process 1', 'start');
+          process.addNode(new StartNode('start', 'Start', 'end'));
+          process.addNode(new EndNode('end', 'End'));
+          return process;
+        },
+        '',
+      );
 
-      const template2 = new ProcessTemplate('template2', 'Template 2', () => {
-        const process = new ProcessDefinition('process2', 'Process 2', 'start');
-        process.addNode(new StartNode('start', 'Start', 'end'));
-        process.addNode(new EndNode('end', 'End'));
-        return process;
-      }, '');
+      const template2 = new ProcessTemplate(
+        'template2',
+        'Template 2',
+        () => {
+          const process = new ProcessDefinition('process2', 'Process 2', 'start');
+          process.addNode(new StartNode('start', 'Start', 'end'));
+          process.addNode(new EndNode('end', 'End'));
+          return process;
+        },
+        '',
+      );
 
       // 注册模板
       templateManager.registerTemplate(template1);
@@ -328,27 +498,25 @@ describe('Extended Process Features', () => {
       process.addNode(new StartNode('start', 'Start', 'loop'));
 
       // 创建循环节点
-      process.addNode(new LoopNode(
-        'loop',
-        'Loop',
-        (context: any) => (context.counter || 0) < 2,
-        'timer',
-        'end'
-      ));
+      process.addNode(
+        new LoopNode('loop', 'Loop', (context: any) => (context.counter || 0) < 2, 'timer', 'end'),
+      );
 
       // 定时器节点
       process.addNode(new TimerNode('timer', 'Timer', 10, 'increment'));
 
       // 递增计数器
-      process.addNode(new TaskNode(
-        'increment',
-        'Increment',
-        (context: any) => {
-          context.counter = (context.counter || 0) + 1;
-          return { counter: context.counter };
-        },
-        'continue'
-      ));
+      process.addNode(
+        new TaskNode(
+          'increment',
+          'Increment',
+          (context: any) => {
+            context.counter = (context.counter || 0) + 1;
+            return { counter: context.counter };
+          },
+          'continue',
+        ),
+      );
 
       // 继续节点
       process.addNode(new ContinueNode('continue', 'Continue', 'loop'));
@@ -365,37 +533,38 @@ describe('Extended Process Features', () => {
 
     it('should combine ForEach and delay', async () => {
       // 创建流程定义
-      const process = new ProcessDefinition('foreach-delay-process', 'ForEach Delay Process', 'start');
+      const process = new ProcessDefinition(
+        'foreach-delay-process',
+        'ForEach Delay Process',
+        'start',
+      );
 
       // 添加节点
       process.addNode(new StartNode('start', 'Start', 'foreach'));
 
       // 创建ForEach节点
-      process.addNode(new ForEachNode(
-        'foreach',
-        'ForEach',
-        'items',
-        'currentItem',
-        'delay',
-        'end'
-      ));
+      process.addNode(
+        new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'delay', 'end'),
+      );
 
       // 延迟节点
       process.addNode(new DelayNode('delay', 'Delay', 5, 'process'));
 
       // 处理项
-      process.addNode(new TaskNode(
-        'process',
-        'Process Item',
-        (context: any) => {
-          if (!context.results) {
-            context.results = [];
-          }
-          context.results.push(context.currentItem.toUpperCase());
-          return { processed: context.currentItem };
-        },
-        'continue'
-      ));
+      process.addNode(
+        new TaskNode(
+          'process',
+          'Process Item',
+          (context: any) => {
+            if (!context.results) {
+              context.results = [];
+            }
+            context.results.push(context.currentItem.toUpperCase());
+            return { processed: context.currentItem };
+          },
+          'continue',
+        ),
+      );
 
       // ForEach继续节点
       process.addNode(new ForEachContinueNode('continue', 'Continue', 'foreach'));
@@ -406,7 +575,7 @@ describe('Extended Process Features', () => {
 
       // 执行流程
       const result = await processEngine.executeProcess('foreach-delay-process', {
-        items: ['a', 'b', 'c']
+        items: ['a', 'b', 'c'],
       });
 
       expect(result.results).toEqual(['A', 'B', 'C']);

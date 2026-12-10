@@ -36,15 +36,15 @@ export class InverterNode extends DecoratorNode {
       case BehaviorNodeStatus.SUCCESS:
         this.setStatus(BehaviorNodeStatus.FAILURE);
         return BehaviorNodeStatus.FAILURE;
-        
+
       case BehaviorNodeStatus.FAILURE:
         this.setStatus(BehaviorNodeStatus.SUCCESS);
         return BehaviorNodeStatus.SUCCESS;
-        
+
       case BehaviorNodeStatus.RUNNING:
         this.setStatus(BehaviorNodeStatus.RUNNING);
         return BehaviorNodeStatus.RUNNING;
-        
+
       case BehaviorNodeStatus.ERROR:
         this.setStatus(BehaviorNodeStatus.ERROR);
         return BehaviorNodeStatus.ERROR;
@@ -98,25 +98,25 @@ export class RepeaterNode extends DecoratorNode {
     switch (status) {
       case BehaviorNodeStatus.SUCCESS:
         this.currentRepeats++;
-        
+
         // 检查是否达到最大重复次数
         if (!this.isInfinite && this.currentRepeats >= this.maxRepeats) {
           this.setStatus(BehaviorNodeStatus.SUCCESS);
           return BehaviorNodeStatus.SUCCESS;
         }
-        
+
         this.child.reset(); // 重置子节点以便再次执行
         this.setStatus(BehaviorNodeStatus.RUNNING);
         return BehaviorNodeStatus.RUNNING;
-        
+
       case BehaviorNodeStatus.FAILURE:
         this.setStatus(BehaviorNodeStatus.FAILURE);
         return BehaviorNodeStatus.FAILURE;
-        
+
       case BehaviorNodeStatus.RUNNING:
         this.setStatus(BehaviorNodeStatus.RUNNING);
         return BehaviorNodeStatus.RUNNING;
-        
+
       case BehaviorNodeStatus.ERROR:
         this.setStatus(BehaviorNodeStatus.ERROR);
         return BehaviorNodeStatus.ERROR;
@@ -283,7 +283,7 @@ export class TimeoutNode extends DecoratorNode {
         this.startTime = null; // 重置开始时间
         this.setStatus(status);
         return status;
-        
+
       case BehaviorNodeStatus.RUNNING:
         this.setStatus(BehaviorNodeStatus.RUNNING);
         return BehaviorNodeStatus.RUNNING;

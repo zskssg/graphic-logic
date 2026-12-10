@@ -3,7 +3,7 @@ import {
   HierarchicalStateMachine,
   PushdownStateMachine,
   HierarchicalStateInterface,
-  AlwaysTrueCondition
+  AlwaysTrueCondition,
 } from '../../../src/logic/state-machine';
 
 // 测试状态类
@@ -14,7 +14,11 @@ class TestState implements HierarchicalStateInterface {
   public updateCount: number = 0;
   public children: string[] = [];
 
-  constructor(public name: string, public parent: string, public defaultChild: string) { }
+  constructor(
+    public name: string,
+    public parent: string,
+    public defaultChild: string,
+  ) {}
 
   enter(context: any): void {
     this.enterCalled = true;
@@ -55,7 +59,7 @@ describe('Advanced State Machines', () => {
         enterState: '',
         exitState: '',
         updateState: '',
-        deltaTime: 0
+        deltaTime: 0,
       };
 
       stateMachine = new HierarchicalStateMachine(context);
@@ -78,6 +82,25 @@ describe('Advanced State Machines', () => {
       expect(rootState.enterCalled).toBe(true);
       expect(parentState.enterCalled).toBe(true);
       expect(childState.enterCalled).toBe(true);
+    });
+
+    it('should enter the default child when initializing a parent state', () => {
+      rootState.defaultChild = 'Child';
+
+      stateMachine.initialize('Root');
+
+      expect(stateMachine.currentState).toBe('Child');
+      expect(stateMachine.getActiveStates()).toEqual(['Root', 'Parent', 'Child']);
+    });
+
+    it('should resolve the default child when changing to a parent state', () => {
+      rootState.defaultChild = 'Child';
+
+      stateMachine.initialize('Sibling');
+      stateMachine.changeState('Root');
+
+      expect(stateMachine.currentState).toBe('Child');
+      expect(stateMachine.getActiveStates()).toEqual(['Root', 'Parent', 'Child']);
     });
 
     it('should update all active states', () => {
@@ -133,7 +156,7 @@ describe('Advanced State Machines', () => {
       stateMachine.addTransition({
         from: 'Child',
         to: 'Sibling',
-        condition: new AlwaysTrueCondition()
+        condition: new AlwaysTrueCondition(),
       });
 
       // 更新应该触发转换
@@ -157,7 +180,7 @@ describe('Advanced State Machines', () => {
         enterState: '',
         exitState: '',
         updateState: '',
-        deltaTime: 0
+        deltaTime: 0,
       };
 
       stateMachine = new PushdownStateMachine(context);
@@ -269,7 +292,7 @@ describe('Advanced State Machines', () => {
       stateMachine.addTransition({
         from: 'StateB',
         to: 'StateC',
-        condition: new AlwaysTrueCondition()
+        condition: new AlwaysTrueCondition(),
       });
 
       stateMachine.update(0.016);
