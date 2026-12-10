@@ -31,7 +31,7 @@ export class PriorityScheduler extends BaseScheduler {
     once: boolean = true,
     priority: number = 0,
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const taskId = this.createTaskId(id);
 
     const task: PriorityTaskInterface = {
       id: taskId,

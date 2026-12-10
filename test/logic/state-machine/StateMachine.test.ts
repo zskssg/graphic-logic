@@ -94,6 +94,15 @@ describe('State Machine', () => {
       expect(context.deltaTime).toBe(0.016);
     });
 
+    it('should exit the previous state when re-initialized', () => {
+      stateMachine.initialize('StateA');
+      stateMachine.initialize('StateB');
+
+      expect(stateA.exitCalled).toBe(true);
+      expect(stateB.enterCalled).toBe(true);
+      expect(stateMachine.currentState).toBe('StateB');
+    });
+
     it('should change state manually', () => {
       stateMachine.initialize('StateA');
       stateMachine.changeState('StateB');
@@ -229,6 +238,63 @@ describe('State Machine', () => {
       expect(stateMachine.currentState).toBe('StateB');
     });
 
+    it('should pass update deltaTime to TimeCondition without context.deltaTime', () => {
+      class SilentState implements StateInterface {
+        constructor(public name: string) {}
+
+        enter(): void {}
+
+        update(): void {}
+
+        exit(): void {}
+      }
+
+      const machine = new BaseStateMachine({});
+      machine.addState(new SilentState('A'));
+      machine.addState(new SilentState('B'));
+      machine.addTransition({
+        from: 'A',
+        to: 'B',
+        condition: new TimeCondition(1000),
+      });
+      machine.initialize('A');
+
+      machine.update(0.6);
+      expect(machine.currentState).toBe('A');
+
+      machine.update(0.6);
+      expect(machine.currentState).toBe('B');
+    });
+
+    it('should reset TimeCondition after a successful transition', () => {
+      class SilentState implements StateInterface {
+        constructor(public name: string) {}
+
+        enter(): void {}
+
+        update(): void {}
+
+        exit(): void {}
+      }
+
+      const machine = new BaseStateMachine({});
+      machine.addState(new SilentState('A'));
+      machine.addState(new SilentState('B'));
+      machine.addTransition({
+        from: 'A',
+        to: 'B',
+        condition: new TimeCondition(1000),
+      });
+      machine.initialize('A');
+
+      machine.update(1);
+      expect(machine.currentState).toBe('B');
+
+      machine.changeState('A');
+      machine.update(0.5);
+      expect(machine.currentState).toBe('A');
+    });
+
     it('should use PropertyCondition', () => {
       stateMachine.addTransition({
         from: 'StateA',
@@ -269,6 +335,29 @@ describe('State Machine', () => {
       // 两个条件都满足，转换
       context.deltaTime = 600;
       stateMachine.update(0.6);
+      expect(stateMachine.currentState).toBe('StateB');
+    });
+
+    it('should accumulate TimeCondition in AndCondition while another condition is false', () => {
+      const timeCondition = new TimeCondition(1000);
+      const propertyCondition = new PropertyCondition('testProperty', true);
+
+      stateMachine.addTransition({
+        from: 'StateA',
+        to: 'StateB',
+        condition: new AndCondition(propertyCondition, timeCondition),
+      });
+
+      stateMachine.initialize('StateA');
+
+      // 属性条件为 false，但时间仍应累计
+      stateMachine.update(0.6);
+      stateMachine.update(0.6);
+      expect(stateMachine.currentState).toBe('StateA');
+
+      // 属性条件满足后，累计时间已超过阈值，应立即转换
+      context.testProperty = true;
+      stateMachine.update(0.1);
       expect(stateMachine.currentState).toBe('StateB');
     });
 

@@ -82,6 +82,14 @@ describe('Circle', () => {
     expect(circle.intersectsLine(line4)).toBe(true);
   });
 
+  it('should treat zero-length and fully contained segments as intersecting', () => {
+    const circle = new Circle(new Point(0, 0), 5);
+
+    expect(circle.intersectsLine({ start: new Point(0, 0), end: new Point(0, 0) })).toBe(true);
+    expect(circle.intersectsLine({ start: new Point(-1, 0), end: new Point(1, 0) })).toBe(true);
+    expect(circle.intersectsLine({ start: new Point(-7, 0), end: new Point(-6, 0) })).toBe(false);
+  });
+
   it('should get tangent points from external point', () => {
     const circle = new Circle(new Point(0, 0), 5);
 
@@ -104,6 +112,24 @@ describe('Circle', () => {
     // 圆内的点
     const insidePoint = new Point(2, 0);
     expect(circle.getTangentPoints(insidePoint)).toBeNull();
+  });
+
+  it('should return points that are actually tangent', () => {
+    const circle = new Circle(new Point(0, 0), 5);
+    const externalPoint = new Point(10, 0);
+    const tangentPoints = circle.getTangentPoints(externalPoint);
+
+    expect(tangentPoints).not.toBeNull();
+    if (tangentPoints) {
+      for (const tangentPoint of tangentPoints) {
+        const dx = externalPoint.x - tangentPoint.x;
+        const dy = externalPoint.y - tangentPoint.y;
+        const dot = tangentPoint.x * dx + tangentPoint.y * dy;
+
+        expect(dot).toBeCloseTo(0, 6);
+        expect(tangentPoint.distanceTo(circle.center)).toBeCloseTo(5, 6);
+      }
+    }
   });
 
   it('should clone circle correctly', () => {

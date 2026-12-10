@@ -27,10 +27,17 @@ export class SchedulerManager {
    * @returns Cocos时间调度器实例
    */
   public static getCocosScheduler(component: any, name: string = 'cocos'): CocosScheduler {
-    if (!this.instances.has(name)) {
-      this.instances.set(name, new CocosScheduler(component));
+    const existing = this.instances.get(name);
+    if (existing) {
+      if (!(existing instanceof CocosScheduler)) {
+        throw new Error(`Scheduler "${name}" already exists and is not a CocosScheduler`);
+      }
+      return existing;
     }
-    return this.instances.get(name) as CocosScheduler;
+
+    const scheduler = new CocosScheduler(component);
+    this.instances.set(name, scheduler);
+    return scheduler;
   }
 
   /**

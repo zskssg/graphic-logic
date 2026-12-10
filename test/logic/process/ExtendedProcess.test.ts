@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import {
   ProcessEngine,
   ProcessDefinition,
@@ -22,6 +23,10 @@ describe('Extended Process Features', () => {
 
   beforeEach(() => {
     processEngine = new ProcessEngine();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('Timer and Delay Nodes', () => {
@@ -77,6 +82,79 @@ describe('Extended Process Features', () => {
       const result = await processEngine.executeProcess('cron-process');
 
       expect(result).toBeDefined();
+    });
+
+    it('should settle TimerNode promise when cancelled', async () => {
+      vi.stubEnv('VITEST', '');
+      const node = new TimerNode('timer', 'Timer', 5000, 'end');
+      const promise = node.execute({});
+
+      node.cancel();
+
+      await expect(promise).resolves.toMatchObject({ timer: 'cancelled' });
+    });
+
+    it('should settle DelayNode promise when cancelled', async () => {
+      vi.stubEnv('VITEST', '');
+      const node = new DelayNode('delay', 'Delay', 5000, 'end');
+      const promise = node.execute({});
+
+      node.cancel();
+
+      await expect(promise).resolves.toMatchObject({ delay: 'cancelled' });
+    });
+
+    it('should cancel an in-flight process promptly', async () => {
+      vi.stubEnv('VITEST', '');
+      const process = new ProcessDefinition('cancel-process', 'Cancel Process', 'start');
+
+      process.addNode(new StartNode('start', 'Start', 'timer'));
+      process.addNode(new TimerNode('timer', 'Timer', 5000, 'end'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const instance = processEngine.createInstance('cancel-process');
+      const startTime = Date.now();
+      const execution = instance.execute();
+
+      setTimeout(() => instance.cancel(), 10);
+
+      await execution;
+
+      expect(instance.status).toBe('cancelled');
+      expect(Date.now() - startTime).toBeLessThan(1000);
+    });
+
+    it('should cancel only the targeted process instance', async () => {
+      vi.stubEnv('VITEST', '');
+      const process = new ProcessDefinition(
+        'cancel-isolation-process',
+        'Cancel Isolation',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'timer'));
+      process.addNode(new TimerNode('timer', 'Timer', 5000, 'end'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const first = processEngine.createInstance('cancel-isolation-process');
+      const second = processEngine.createInstance('cancel-isolation-process');
+
+      const firstExecution = first.execute();
+      const secondExecution = second.execute();
+
+      setTimeout(() => first.cancel(), 10);
+
+      await firstExecution;
+      expect(first.status).toBe('cancelled');
+      expect(second.status).toBe('running');
+
+      second.cancel();
+      await secondExecution;
+      expect(second.status).toBe('cancelled');
     });
   });
 
@@ -184,6 +262,91 @@ describe('Extended Process Features', () => {
       });
 
       expect(result.processedItems).toBeUndefined();
+    });
+
+    it('should reset ForEach index when re-executing the same instance', async () => {
+      const process = new ProcessDefinition(
+        'foreach-reexecute-process',
+        'ForEach Re-execute',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'foreach'));
+      process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'ForEach Body',
+          (context) => {
+            if (!context.processedItems) {
+              context.processedItems = [];
+            }
+            context.processedItems.push(context.currentItem);
+            return null;
+          },
+          'continue',
+        ),
+      );
+      process.addNode(new ForEachContinueNode('continue', 'ForEach Continue', 'foreach'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const instance = processEngine.createInstance('foreach-reexecute-process', {
+        items: ['a', 'b'],
+      });
+      await instance.execute();
+      expect(instance.context.processedItems).toEqual(['a', 'b']);
+
+      instance.context.items = ['c', 'd'];
+      await instance.execute();
+      expect(instance.context.processedItems).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('should isolate ForEach indexes across executions and instances', async () => {
+      const process = new ProcessDefinition(
+        'foreach-isolation-process',
+        'ForEach Isolation',
+        'start',
+      );
+
+      process.addNode(new StartNode('start', 'Start', 'foreach'));
+      process.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'body', 'end'));
+      process.addNode(
+        new TaskNode(
+          'body',
+          'ForEach Body',
+          (context) => {
+            if (!context.processedItems) {
+              context.processedItems = [];
+            }
+            context.processedItems.push(context.currentItem);
+            return null;
+          },
+          'continue',
+        ),
+      );
+      process.addNode(new ForEachContinueNode('continue', 'ForEach Continue', 'foreach'));
+      process.addNode(new EndNode('end', 'End'));
+
+      processEngine.registerProcess(process);
+
+      const first = await processEngine.executeProcess('foreach-isolation-process', {
+        items: ['a', 'b'],
+      });
+      expect(first.processedItems).toEqual(['a', 'b']);
+
+      const [second, third] = await Promise.all([
+        processEngine.executeProcess('foreach-isolation-process', {
+          items: ['c', 'd', 'e'],
+        }),
+        processEngine.executeProcess('foreach-isolation-process', {
+          items: ['f'],
+        }),
+      ]);
+
+      expect(second.processedItems).toEqual(['c', 'd', 'e']);
+      expect(third.processedItems).toEqual(['f']);
     });
   });
 

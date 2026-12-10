@@ -119,6 +119,16 @@ describe('ExtendedBehaviorTree', () => {
         expect(result).toBe(BehaviorNodeStatus.FAILURE);
       });
 
+      it('should treat an explicitly zero weight as zero', () => {
+        const weightedParallel = new WeightedParallelNode('weighted-zero', 1);
+        const action = new ActionNode('action', () => BehaviorNodeStatus.SUCCESS);
+
+        weightedParallel.addChild(action);
+        weightedParallel.setChildWeight('action', 0);
+
+        expect(weightedParallel.execute({})).toBe(BehaviorNodeStatus.FAILURE);
+      });
+
       it('should return running when some children are running', () => {
         const weightedParallel = new WeightedParallelNode('weighted-parallel', 5);
         const action1 = new ActionNode('action1', () => BehaviorNodeStatus.SUCCESS);
@@ -226,6 +236,21 @@ describe('ExtendedBehaviorTree', () => {
         const result = tree.execute({});
 
         expect(result).toBe(BehaviorNodeStatus.FAILURE);
+      });
+
+      it('should fail when all weights are zero', () => {
+        let calls = 0;
+        const randomWeighted = new RandomWeightedNode('random-weighted-zero');
+        const action = new ActionNode('action', () => {
+          calls++;
+          return BehaviorNodeStatus.SUCCESS;
+        });
+
+        randomWeighted.addChild(action);
+        randomWeighted.setChildWeight('action', 0);
+
+        expect(randomWeighted.execute({})).toBe(BehaviorNodeStatus.FAILURE);
+        expect(calls).toBe(0);
       });
     });
   });
@@ -391,16 +416,19 @@ describe('ExtendedBehaviorTree', () => {
         counter.setChild(action);
 
         const tree = new BehaviorTree('counter-reset-test', 'Counter Reset Test', counter);
+        const context: BehaviorTreeContext = {};
 
         // 执行几次
-        tree.execute({});
-        tree.execute({});
+        tree.execute(context);
+        tree.execute(context);
 
         expect(counter.getCount()).toBe(2);
+        expect(context._counters?.['counter']).toBe(2);
 
         // 重置计数器
         counter.resetCount();
         expect(counter.getCount()).toBe(0);
+        expect(context._counters?.['counter']).toBe(0);
       });
     });
   });

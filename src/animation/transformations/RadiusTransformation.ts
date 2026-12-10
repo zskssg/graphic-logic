@@ -46,6 +46,12 @@ export class RadiusTransformation extends EasedTransformation {
     // 计算点相对于圆心的角度（保持角度不变）
     const dx = point.x - this.center.x;
     const dy = point.y - this.center.y;
+
+    // 圆心点保持不动
+    if (dx === 0 && dy === 0) {
+      return new Point(this.center.x, this.center.y);
+    }
+
     const angle = Math.atan2(dy, dx);
 
     // 根据新半径和原角度计算新位置

@@ -51,13 +51,13 @@ processDefinition.addNode(new TaskNode('task1', 'Task 1', 'end'));
 processDefinition.addNode(new EndNode('end', 'End'));
 
 // 创建流程实例
-const processInstance = new ProcessInstance(processDefinition);
+const processInstance = new ProcessInstance('instance-id', processDefinition);
 
 // 创建流程引擎
 const engine = new ProcessEngine();
 
 // 执行流程
-const result = await engine.execute(processInstance);
+const result = await processInstance.execute();
 console.log('流程执行结果:', result);
 ```
 
@@ -85,10 +85,12 @@ processDefinition.addNode(new DelayNode('delay', 'Delay', 2000, 'end'));
 processDefinition.addNode(new EndNode('end', 'End'));
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition);
+const processInstance = new ProcessInstance('instance-id', processDefinition);
 const engine = new ProcessEngine();
-await engine.execute(processInstance);
+await processInstance.execute();
 ```
+
+> 说明：`CronNode` 目前是简化实现，`cronExpression` 仅作为元数据返回，不会按 cron 规则调度；实际行为是固定 1 秒后执行一次。需要真实 cron 调度时请在业务侧封装。
 
 ### 使用循环节点
 
@@ -109,15 +111,17 @@ const processDefinition = new ProcessDefinition('loop-process', 'Loop Process', 
 
 // 添加节点
 processDefinition.addNode(new StartNode('start', 'Start', 'loop'));
-processDefinition.addNode(new LoopNode('loop', 'Loop', 'counter < 5', 'task', 'end'));
-processDefinition.addNode(new TaskNode('task', 'Task', 'continue'));
+processDefinition.addNode(
+  new LoopNode('loop', 'Loop', (context) => (context.counter || 0) < 5, 'task', 'end'),
+);
+processDefinition.addNode(new TaskNode('task', 'Task', () => {}, 'continue'));
 processDefinition.addNode(new ContinueNode('continue', 'Continue', 'loop'));
 processDefinition.addNode(new EndNode('end', 'End'));
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition, { counter: 0 });
+const processInstance = new ProcessInstance('instance-id', processDefinition, { counter: 0 });
 const engine = new ProcessEngine();
-await engine.execute(processInstance);
+await processInstance.execute();
 ```
 
 ### 使用ForEach节点
@@ -140,16 +144,16 @@ const processDefinition = new ProcessDefinition('foreach-process', 'ForEach Proc
 // 添加节点
 processDefinition.addNode(new StartNode('start', 'Start', 'foreach'));
 processDefinition.addNode(new ForEachNode('foreach', 'ForEach', 'items', 'currentItem', 'task', 'end'));
-processDefinition.addNode(new TaskNode('task', 'Process Item', 'continue'));
+processDefinition.addNode(new TaskNode('task', 'Process Item', () => {}, 'continue'));
 processDefinition.addNode(new ForEachContinueNode('continue', 'Continue', 'foreach'));
 processDefinition.addNode(new EndNode('end', 'End'));
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition, { 
+const processInstance = new ProcessInstance('instance-id', processDefinition, { 
   items: ['item1', 'item2', 'item3'] 
 });
 const engine = new ProcessEngine();
-await engine.execute(processInstance);
+await processInstance.execute();
 ```
 
 ## 流程模板
@@ -186,9 +190,9 @@ templateManager.registerTemplate(template);
 const processDefinition = templateManager.createProcess('hello-world', { name: 'User' });
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition);
+const processInstance = new ProcessInstance('instance-id', processDefinition);
 const engine = new ProcessEngine();
-await engine.execute(processInstance);
+await processInstance.execute();
 ```
 
 ### 模板管理
@@ -235,15 +239,17 @@ const processDefinition = new ProcessDefinition('complex-process', 'Complex Proc
 // 添加节点
 processDefinition.addNode(new StartNode('start', 'Start', 'timer'));
 processDefinition.addNode(new TimerNode('timer', 'Wait for 1 second', 1000, 'loop'));
-processDefinition.addNode(new LoopNode('loop', 'Loop 3 times', 'count < 3', 'task', 'end'));
-processDefinition.addNode(new TaskNode('task', 'Process task', 'continue'));
+processDefinition.addNode(
+  new LoopNode('loop', 'Loop 3 times', (context) => (context.count || 0) < 3, 'task', 'end'),
+);
+processDefinition.addNode(new TaskNode('task', 'Process task', () => {}, 'continue'));
 processDefinition.addNode(new ContinueNode('continue', 'Continue loop', 'loop'));
 processDefinition.addNode(new EndNode('end', 'End'));
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition, { count: 0 });
+const processInstance = new ProcessInstance('instance-id', processDefinition, { count: 0 });
 const engine = new ProcessEngine();
-await engine.execute(processInstance);
+await processInstance.execute();
 ```
 
 ### 上下文管理
@@ -280,11 +286,11 @@ processDefinition.addNode(new CustomTaskNode('task1', 'Custom Task 1', 'task2'))
 processDefinition.addNode(new CustomTaskNode('task2', 'Custom Task 2', 'end'));
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition, { initial: 'value' });
+const processInstance = new ProcessInstance('instance-id', processDefinition, { initial: 'value' });
 const engine = new ProcessEngine();
-const result = await engine.execute(processInstance);
+const result = await processInstance.execute();
 
-console.log('Final context:', processInstance.getContext());
+console.log('Final context:', processInstance.context);
 ```
 
 ## 平台兼容性
@@ -349,8 +355,16 @@ const template = new ProcessTemplate('workflow-template', 'Workflow Template', (
   
   process.addNode(new StartNode('start', 'Start', 'timer'));
   process.addNode(new TimerNode('timer', 'Wait', params.delay || 1000, 'loop'));
-  process.addNode(new LoopNode('loop', 'Loop', `counter < ${params.iterations || 5}`, 'task', 'end'));
-  process.addNode(new TaskNode('task', 'Process', 'continue'));
+  process.addNode(
+    new LoopNode(
+      'loop',
+      'Loop',
+      (context) => (context.counter || 0) < (params.iterations || 5),
+      'task',
+      'end',
+    ),
+  );
+  process.addNode(new TaskNode('task', 'Process', () => {}, 'continue'));
   process.addNode(new ContinueNode('continue', 'Continue', 'loop'));
   process.addNode(new EndNode('end', 'End'));
   
@@ -367,13 +381,13 @@ const processDefinition = templateManager.createProcess('workflow-template', {
 });
 
 // 执行流程
-const processInstance = new ProcessInstance(processDefinition, { counter: 0 });
+const processInstance = new ProcessInstance('instance-id', processDefinition, { counter: 0 });
 const engine = new ProcessEngine();
 
 try {
-  const result = await engine.execute(processInstance);
+  const result = await processInstance.execute();
   console.log('流程执行成功:', result);
-  console.log('最终上下文:', processInstance.getContext());
+  console.log('最终上下文:', processInstance.context);
 } catch (error) {
   console.error('流程执行失败:', error);
 }

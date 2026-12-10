@@ -60,6 +60,15 @@ export class Circle {
     const dy = line.end.y - line.start.y;
 
     const a = dx * dx + dy * dy;
+    if (a === 0) {
+      return this.contains(line.start);
+    }
+
+    // 线段端点位于圆内（含圆上）时，线段与圆盘相交
+    if (this.contains(line.start) || this.contains(line.end)) {
+      return true;
+    }
+
     const b = 2 * (dx * (line.start.x - this.center.x) + dy * (line.start.y - this.center.y));
     const c =
       (line.start.x - this.center.x) ** 2 + (line.start.y - this.center.y) ** 2 - this.radius ** 2;
@@ -88,7 +97,7 @@ export class Circle {
       return null;
     }
 
-    const angle = Math.asin(this.radius / distance);
+    const angle = Math.acos(this.radius / distance);
     const direction = Math.atan2(point.y - this.center.y, point.x - this.center.x);
 
     const angle1 = direction - angle;

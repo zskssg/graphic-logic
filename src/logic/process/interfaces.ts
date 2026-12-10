@@ -31,6 +31,12 @@ export interface ProcessNodeInterface {
    * @returns 下一个节点ID或ID数组（并行节点）
    */
   getNextNodeId(context: any, result?: any): string | string[] | null;
+
+  /**
+   * 取消节点执行（可选）
+   * @param context 流程上下文（用于区分不同流程实例）
+   */
+  cancel?(context?: any): void;
 }
 
 /**

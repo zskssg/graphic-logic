@@ -35,6 +35,9 @@ export class ProcessDefinition implements ProcessDefinitionInterface {
    * @param node 节点对象
    */
   public addNode(node: ProcessNodeInterface): void {
+    if (this.nodes.has(node.id)) {
+      throw new Error(`Duplicate node id "${node.id}"`);
+    }
     this.nodes.set(node.id, node);
   }
 
@@ -46,13 +49,6 @@ export class ProcessDefinition implements ProcessDefinitionInterface {
     // 检查开始节点是否存在
     if (!this.nodes.has(this.startNodeId)) {
       throw new Error(`Start node "${this.startNodeId}" not found`);
-    }
-
-    // 检查所有节点ID是否唯一
-    const nodeIds = Array.from(this.nodes.keys());
-    const uniqueIds = new Set(nodeIds);
-    if (nodeIds.length !== uniqueIds.size) {
-      throw new Error('Duplicate node IDs found');
     }
 
     // 检查是否有结束节点

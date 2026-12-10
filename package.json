@@ -22,6 +22,8 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:watch": "vitest --watch",
+    "test:dist": "node scripts/smoke-dist.mjs",
+    "prepublishOnly": "pnpm check && pnpm build",
     "typecheck": "tsc --noEmit",
     "typecheck:test": "tsc --noEmit --project tsconfig.test.json",
     "lint": "oxlint src test",

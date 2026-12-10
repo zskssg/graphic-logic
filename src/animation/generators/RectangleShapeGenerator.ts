@@ -13,34 +13,50 @@ export class RectangleShapeGenerator implements ShapeGeneratorInterface {
 
   public generatePoints(): Point[] {
     const points: Point[] = [];
-    const edgePoints = Math.floor(this.pointCount / 4);
+    const pointCount = Math.max(4, this.pointCount);
 
-    if (edgePoints < 2) {
-      return points;
+    const topRight = new Point(this.topLeft.x + this.width, this.topLeft.y);
+    const bottomRight = new Point(topRight.x, this.topLeft.y + this.height);
+    const bottomLeft = new Point(this.topLeft.x, bottomRight.y);
+
+    const edges = [
+      { start: this.topLeft, end: topRight },
+      { start: topRight, end: bottomRight },
+      { start: bottomRight, end: bottomLeft },
+      { start: bottomLeft, end: this.topLeft },
+    ].map((edge) => ({
+      start: edge.start,
+      end: edge.end,
+      length: edge.start.distanceTo(edge.end),
+    }));
+
+    const perimeter = edges.reduce((sum, edge) => sum + edge.length, 0);
+
+    if (perimeter === 0) {
+      return Array.from({ length: pointCount }, () => new Point(this.topLeft.x, this.topLeft.y));
     }
 
-    // 上边
-    for (let i = 0; i < edgePoints; i++) {
-      const x = this.topLeft.x + (i / (edgePoints - 1)) * this.width;
-      points.push(new Point(x, this.topLeft.y));
-    }
+    // 沿矩形周长均匀采样
+    for (let i = 0; i < pointCount; i++) {
+      let distance = (i / pointCount) * perimeter;
 
-    // 右边
-    for (let i = 1; i < edgePoints; i++) {
-      const y = this.topLeft.y + (i / (edgePoints - 1)) * this.height;
-      points.push(new Point(this.topLeft.x + this.width, y));
-    }
+      for (let edgeIndex = 0; edgeIndex < edges.length; edgeIndex++) {
+        const edge = edges[edgeIndex]!;
+        const isLastEdge = edgeIndex === edges.length - 1;
 
-    // 下边
-    for (let i = edgePoints - 1; i >= 0; i--) {
-      const x = this.topLeft.x + (i / (edgePoints - 1)) * this.width;
-      points.push(new Point(x, this.topLeft.y + this.height));
-    }
+        if (distance <= edge.length || isLastEdge) {
+          const t = edge.length === 0 ? 0 : distance / edge.length;
+          points.push(
+            new Point(
+              edge.start.x + (edge.end.x - edge.start.x) * t,
+              edge.start.y + (edge.end.y - edge.start.y) * t,
+            ),
+          );
+          break;
+        }
 
-    // 左边
-    for (let i = edgePoints - 2; i > 0; i--) {
-      const y = this.topLeft.y + (i / (edgePoints - 1)) * this.height;
-      points.push(new Point(this.topLeft.x, y));
+        distance -= edge.length;
+      }
     }
 
     return points;

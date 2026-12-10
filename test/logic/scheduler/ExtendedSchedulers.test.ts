@@ -90,6 +90,26 @@ describe('Extended Schedulers', () => {
       expect(scheduler.getGroupTasks('group1')).toHaveLength(0);
       expect(scheduler.getGroupTasks('group2')).toHaveLength(1);
     });
+
+    it('should clear completed ids when removing a group', () => {
+      const scheduler = new GroupScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+
+      let count = 0;
+      scheduler.addTask(0, () => count++, 'task1', true, 'group1');
+      scheduler.start();
+      tickCallback?.(0);
+      expect(count).toBe(1);
+
+      scheduler.removeGroup('group1');
+      scheduler.addTask(0, () => count++, 'task1', true, 'group1');
+      tickCallback?.(0);
+
+      expect(count).toBe(2);
+    });
   });
 
   describe('ConditionalScheduler', () => {
@@ -128,6 +148,49 @@ describe('Extended Schedulers', () => {
       tickCallback?.(mockTime);
 
       expect(action1).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep running when a condition throws', () => {
+      const scheduler = new ConditionalScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const action = vi.fn();
+
+      scheduler.addTask(0, action, 'throwing-condition', true, () => {
+        throw new Error('condition error');
+      });
+      scheduler.start();
+
+      expect(() => tickCallback?.(0)).not.toThrow();
+      expect(action).not.toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalled();
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should not retry a once task after its action throws', () => {
+      const scheduler = new ConditionalScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const action = vi.fn(() => {
+        throw new Error('action error');
+      });
+
+      scheduler.addTask(0, action, 'throwing-action', true, () => true);
+      scheduler.start();
+
+      tickCallback?.(0);
+      tickCallback?.(0);
+
+      expect(action).toHaveBeenCalledTimes(1);
+
+      consoleSpy.mockRestore();
     });
   });
 
@@ -194,6 +257,28 @@ describe('Extended Schedulers', () => {
       tickCallback?.(mockTime);
       expect(action).toHaveBeenCalledTimes(1);
     });
+
+    it('should rerun a completed task after updating its time', () => {
+      const scheduler = new DynamicScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+
+      let count = 0;
+      const taskId = scheduler.addTask(1000, () => count++, 'dynamic-once');
+
+      scheduler.start();
+      mockTime = 1000;
+      tickCallback?.(mockTime);
+      expect(count).toBe(1);
+
+      scheduler.updateTask(taskId, { time: 1500 });
+
+      mockTime = 1500;
+      tickCallback?.(mockTime);
+      expect(count).toBe(2);
+    });
   });
 
   describe('QueueScheduler', () => {
@@ -227,6 +312,45 @@ describe('Extended Schedulers', () => {
 
       scheduler.processQueue('queue2');
       expect(action3).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not retry a queue task after its action throws', () => {
+      const scheduler = new QueueScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const action = vi.fn(() => {
+        throw new Error('queue action error');
+      });
+
+      scheduler.addQueueTask('queue1', action, 'task1', 1);
+      scheduler.processQueue('queue1');
+      scheduler.processQueue('queue1');
+
+      expect(action).toHaveBeenCalledTimes(1);
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should clear completed ids when removing a queue', () => {
+      const scheduler = new QueueScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+
+      let count = 0;
+      scheduler.addQueueTask('queue1', () => count++, 'task1', 1);
+      scheduler.processQueue('queue1');
+      expect(count).toBe(1);
+
+      scheduler.removeQueue('queue1');
+      scheduler.addQueueTask('queue1', () => count++, 'task1', 1);
+      scheduler.processQueue('queue1');
+
+      expect(count).toBe(2);
     });
   });
 
@@ -267,6 +391,55 @@ describe('Extended Schedulers', () => {
       // 前进到下一个状态
       scheduler.redo();
       expect(action2).toHaveBeenCalledTimes(1);
+    });
+
+    it('should move time backwards on undo and forwards on redo', () => {
+      const scheduler = new TimeTravelScheduler({
+        timeProvider: () => mockTime,
+        requestAnimationFrame: mockRequestAnimationFrame,
+        cancelAnimationFrame: mockCancelAnimationFrame,
+      });
+
+      scheduler.start();
+
+      mockTime = 100;
+      scheduler.saveState();
+
+      mockTime = 200;
+      expect(scheduler.getCurrentTime()).toBe(200);
+
+      expect(scheduler.undo()).toBe(true);
+      expect(scheduler.getCurrentTime()).toBe(0);
+
+      expect(scheduler.redo()).toBe(true);
+      expect(scheduler.getCurrentTime()).toBe(100);
+
+      scheduler.stop();
+    });
+
+    it('should keep the latest state index after exceeding max states', () => {
+      const scheduler = new TimeTravelScheduler(
+        {
+          timeProvider: () => mockTime,
+          requestAnimationFrame: mockRequestAnimationFrame,
+          cancelAnimationFrame: mockCancelAnimationFrame,
+        },
+        2,
+      );
+
+      scheduler.start();
+
+      mockTime = 100;
+      scheduler.saveState();
+
+      mockTime = 200;
+      scheduler.saveState();
+
+      expect(scheduler.getStates().map((state) => state.time)).toEqual([100, 200]);
+      expect(scheduler.getCurrentStateIndex()).toBe(1);
+      expect(scheduler.redo()).toBe(false);
+
+      scheduler.stop();
     });
   });
 });

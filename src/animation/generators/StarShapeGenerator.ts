@@ -4,12 +4,16 @@ import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
 /** 星形图形生成器 */
 export class StarShapeGenerator implements ShapeGeneratorInterface {
+  private points: number;
+
   constructor(
     private center: Point,
     private outerRadius: number,
     private innerRadius: number,
-    private points: number,
-  ) {}
+    points: number,
+  ) {
+    this.points = Math.max(3, points);
+  }
 
   public generatePoints(): Point[] {
     const result: Point[] = [];

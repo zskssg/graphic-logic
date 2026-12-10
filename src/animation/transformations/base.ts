@@ -15,6 +15,10 @@ export abstract class EasedTransformation implements TransformationInterface {
   constructor(private easing: EasingFunction = EasingFunction.LINEAR) {}
 
   protected getProgress(frame: number, totalFrames: number): number {
+    if (totalFrames <= 0) {
+      return 0;
+    }
+
     const linearProgress = frame / totalFrames;
 
     switch (this.easing) {

@@ -84,6 +84,25 @@ describe('Advanced State Machines', () => {
       expect(childState.enterCalled).toBe(true);
     });
 
+    it('should enter the default child when initializing a parent state', () => {
+      rootState.defaultChild = 'Child';
+
+      stateMachine.initialize('Root');
+
+      expect(stateMachine.currentState).toBe('Child');
+      expect(stateMachine.getActiveStates()).toEqual(['Root', 'Parent', 'Child']);
+    });
+
+    it('should resolve the default child when changing to a parent state', () => {
+      rootState.defaultChild = 'Child';
+
+      stateMachine.initialize('Sibling');
+      stateMachine.changeState('Root');
+
+      expect(stateMachine.currentState).toBe('Child');
+      expect(stateMachine.getActiveStates()).toEqual(['Root', 'Parent', 'Child']);
+    });
+
     it('should update all active states', () => {
       stateMachine.initialize('Child');
       stateMachine.update(0.016);

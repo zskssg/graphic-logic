@@ -58,6 +58,28 @@ describe('Line', () => {
     const line5 = new Line(new Point(0, 0), new Point(2, 0));
     const line6 = new Line(new Point(0, 1), new Point(2, 1));
     expect(line5.intersects(line6)).toBeNull();
+
+    // 共线重叠
+    const line7 = new Line(new Point(0, 0), new Point(4, 0));
+    const line8 = new Line(new Point(2, 0), new Point(6, 0));
+    const overlap = line7.intersects(line8);
+    expect(overlap).not.toBeNull();
+    expect(overlap?.x).toBe(2);
+    expect(overlap?.y).toBe(0);
+
+    // 共线但不重叠
+    const line9 = new Line(new Point(5, 0), new Point(6, 0));
+    expect(line7.intersects(line9)).toBeNull();
+  });
+
+  it('should handle zero-length lines', () => {
+    const line = new Line(new Point(1, 1), new Point(1, 1));
+
+    expect(line.contains(new Point(1, 1))).toBe(true);
+    expect(line.contains(new Point(2, 2))).toBe(false);
+
+    const other = new Line(new Point(1, 1), new Point(3, 3));
+    expect(line.intersects(other)).not.toBeNull();
   });
 
   it('should check if point is on line', () => {

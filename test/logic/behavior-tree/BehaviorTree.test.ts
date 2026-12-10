@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { vi } from 'vitest';
 import {
   BehaviorTree,
   BehaviorNodeStatus,
@@ -135,6 +136,32 @@ describe('BehaviorTree', () => {
 
         expect(result).toBe(BehaviorNodeStatus.RUNNING);
       });
+
+      it('should resume from the running child instead of re-executing earlier children', () => {
+        let firstCalls = 0;
+        let runningCalls = 0;
+
+        const first = new ActionNode('first', () => {
+          firstCalls++;
+          return BehaviorNodeStatus.SUCCESS;
+        });
+        const running = new ActionNode('running', () => {
+          runningCalls++;
+          return runningCalls === 1 ? BehaviorNodeStatus.RUNNING : BehaviorNodeStatus.SUCCESS;
+        });
+
+        const sequence = new SequenceNode('sequence');
+        sequence.addChild(first);
+        sequence.addChild(running);
+
+        const tree = new BehaviorTree('sequence-resume-test', 'Sequence Resume Test', sequence);
+
+        expect(tree.execute({})).toBe(BehaviorNodeStatus.RUNNING);
+        expect(tree.execute({})).toBe(BehaviorNodeStatus.SUCCESS);
+
+        expect(firstCalls).toBe(1);
+        expect(runningCalls).toBe(2);
+      });
     });
 
     describe('SelectorNode', () => {
@@ -185,6 +212,32 @@ describe('BehaviorTree', () => {
 
         expect(result).toBe(BehaviorNodeStatus.RUNNING);
       });
+
+      it('should resume from the running child instead of re-executing earlier children', () => {
+        let firstCalls = 0;
+        let runningCalls = 0;
+
+        const first = new ActionNode('first', () => {
+          firstCalls++;
+          return BehaviorNodeStatus.FAILURE;
+        });
+        const running = new ActionNode('running', () => {
+          runningCalls++;
+          return runningCalls === 1 ? BehaviorNodeStatus.RUNNING : BehaviorNodeStatus.SUCCESS;
+        });
+
+        const selector = new SelectorNode('selector');
+        selector.addChild(first);
+        selector.addChild(running);
+
+        const tree = new BehaviorTree('selector-resume-test', 'Selector Resume Test', selector);
+
+        expect(tree.execute({})).toBe(BehaviorNodeStatus.RUNNING);
+        expect(tree.execute({})).toBe(BehaviorNodeStatus.SUCCESS);
+
+        expect(firstCalls).toBe(1);
+        expect(runningCalls).toBe(2);
+      });
     });
 
     describe('BehaviorParallelNode', () => {
@@ -218,6 +271,29 @@ describe('BehaviorTree', () => {
         const result = tree.execute({});
 
         expect(result).toBe(BehaviorNodeStatus.FAILURE);
+      });
+
+      it('should return running by default when some children are running', () => {
+        const parallel = new BehaviorParallelNode('parallel');
+        parallel.addChild(new ActionNode('success', () => BehaviorNodeStatus.SUCCESS));
+        parallel.addChild(new ActionNode('running', () => BehaviorNodeStatus.RUNNING));
+
+        expect(parallel.execute({})).toBe(BehaviorNodeStatus.RUNNING);
+      });
+
+      it('should fail by default only when all children fail', () => {
+        const parallel = new BehaviorParallelNode('parallel');
+        parallel.addChild(new ActionNode('success', () => BehaviorNodeStatus.SUCCESS));
+        parallel.addChild(new ActionNode('failure', () => BehaviorNodeStatus.FAILURE));
+        parallel.addChild(new ActionNode('running', () => BehaviorNodeStatus.RUNNING));
+
+        expect(parallel.execute({})).toBe(BehaviorNodeStatus.RUNNING);
+
+        const allFailed = new BehaviorParallelNode('all-failed');
+        allFailed.addChild(new ActionNode('failure1', () => BehaviorNodeStatus.FAILURE));
+        allFailed.addChild(new ActionNode('failure2', () => BehaviorNodeStatus.FAILURE));
+
+        expect(allFailed.execute({})).toBe(BehaviorNodeStatus.FAILURE);
       });
 
       it('should return running when some children are running', () => {
@@ -567,12 +643,27 @@ describe('BehaviorTree', () => {
 
     describe('LogNode', () => {
       it('should log message with context variables', () => {
+        const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
         const log = new LogNode('log', 'Value: {value}', 'info');
 
         const tree = new BehaviorTree('log-test', 'Log Test', log);
         const result = tree.execute({ value: 42 });
 
         expect(result).toBe(BehaviorNodeStatus.SUCCESS);
+        expect(infoSpy).toHaveBeenCalledWith('Value: 42');
+
+        infoSpy.mockRestore();
+      });
+
+      it('should support the legacy name-first constructor', () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const log = new LogNode('legacy-log', 'Legacy Log', 'Value: {value}', 'warn');
+
+        log.execute({ value: 7 });
+
+        expect(warnSpy).toHaveBeenCalledWith('Value: 7');
+
+        warnSpy.mockRestore();
       });
     });
 

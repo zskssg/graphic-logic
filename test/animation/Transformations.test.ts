@@ -3,6 +3,9 @@ import { RotateTransformation } from '../../src/animation/transformations/Rotate
 import { ScaleTransformation } from '../../src/animation/transformations/ScaleTransformation';
 import { CompositeTransformation } from '../../src/animation/transformations/CompositeTransformation';
 import { StaggerTransformation } from '../../src/animation/transformations/StaggerTransformation';
+import { TranslateTransformation } from '../../src/animation/transformations/TranslateTransformation';
+import { RadiusTransformation } from '../../src/animation/transformations/RadiusTransformation';
+import { WaveSpreadTransformation } from '../../src/animation/transformations/WaveSpreadTransformation';
 import { Point } from '../../src/geometry/Point';
 import { EasingFunction } from '../../src/animation/transformations/base';
 
@@ -66,6 +69,36 @@ describe('Transformations', () => {
 
       // 缩放后的距离应该是原来的2倍
       expect(result.distanceTo(center)).toBeCloseTo(100, 4);
+    });
+  });
+
+  describe('RadiusTransformation', () => {
+    it('should keep the center point fixed', () => {
+      const transform = new RadiusTransformation(new Point(0, 0), 10, 20);
+      const result = transform.apply(new Point(0, 0), 1, 10);
+
+      expect(result.x).toBe(0);
+      expect(result.y).toBe(0);
+    });
+  });
+
+  describe('WaveSpreadTransformation', () => {
+    it('should return the original point when max radius is zero', () => {
+      const transform = new WaveSpreadTransformation(new Point(0, 0), 0);
+      const result = transform.apply(new Point(5, 0), 1, 10);
+
+      expect(result.x).toBe(5);
+      expect(result.y).toBe(0);
+    });
+  });
+
+  describe('EasedTransformation', () => {
+    it('should handle zero total frames', () => {
+      const transform = new TranslateTransformation(10, 10);
+      const result = transform.apply(new Point(0, 0), 0, 0);
+
+      expect(result.x).toBe(0);
+      expect(result.y).toBe(0);
     });
   });
 

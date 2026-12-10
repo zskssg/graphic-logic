@@ -55,6 +55,40 @@ describe('TimeScheduler', () => {
     expect(tasks[1]!.time).toBe(5000);
   });
 
+  it('should reject duplicate task ids', () => {
+    scheduler.addTask(1000, () => {}, 'duplicate-task');
+    expect(() => scheduler.addTask(2000, () => {}, 'duplicate-task')).toThrow(/already exists/);
+  });
+
+  it('should skip a task removed by an earlier task in the same tick', () => {
+    const secondAction = vi.fn();
+
+    scheduler.addTask(
+      0,
+      () => {
+        scheduler.removeTask('second-task');
+      },
+      'first-task',
+    );
+    scheduler.addTask(0, secondAction, 'second-task');
+
+    scheduler.start();
+    mockTime = 0;
+    tickCallback?.(0);
+
+    expect(secondAction).not.toHaveBeenCalled();
+  });
+
+  it('should reject reusing a completed task id', () => {
+    scheduler.addTask(0, () => {}, 'completed-task');
+    scheduler.start();
+
+    mockTime = 0;
+    tickCallback?.(mockTime);
+
+    expect(() => scheduler.addTask(1000, () => {}, 'completed-task')).toThrow(/already exists/);
+  });
+
   it('should remove tasks correctly', () => {
     const taskId = scheduler.addTask(1000, () => {});
     expect(scheduler.getTasks()).toHaveLength(1);
@@ -111,6 +145,17 @@ describe('TimeScheduler', () => {
     expect(action).toHaveBeenCalledTimes(2);
   });
 
+  it('should not schedule another frame when stopped inside a task', () => {
+    scheduler.addTask(0, () => scheduler.stop());
+    scheduler.start();
+
+    mockTime = 0;
+    tickCallback?.(0);
+
+    expect(mockRequestAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(scheduler.getIsRunning()).toBe(false);
+  });
+
   it('should stop and reset correctly', () => {
     const action = vi.fn();
 
@@ -132,9 +177,9 @@ describe('TimeScheduler', () => {
 
   it('should handle task errors gracefully', () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const errorAction = () => {
+    const errorAction = vi.fn(() => {
       throw new Error('Test error');
-    };
+    });
 
     scheduler.addTask(1000, errorAction);
     scheduler.start();
@@ -144,6 +189,11 @@ describe('TimeScheduler', () => {
 
     expect(consoleSpy).toHaveBeenCalled();
     expect(consoleSpy.mock.calls[0]![0]).toContain('Error executing task');
+
+    // once 任务失败后也不应重复执行
+    mockTime = 2000;
+    tickCallback?.(mockTime);
+    expect(errorAction).toHaveBeenCalledTimes(1);
 
     consoleSpy.mockRestore();
   });

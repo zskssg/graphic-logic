@@ -36,12 +36,14 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
    */
   public generatePoints(): Point[] {
     const points: Point[] = [];
+    const safePointCount = Math.max(2, this.pointCount);
+    const safeWavelength = this.wavelength === 0 ? 1 : this.wavelength;
 
     // 计算每个点的间隔
-    const step = this.length / (this.pointCount - 1);
+    const step = this.length / (safePointCount - 1);
 
     // 生成波纹点
-    for (let i = 0; i < this.pointCount; i++) {
+    for (let i = 0; i < safePointCount; i++) {
       // 计算当前点的X坐标
       const x = this.startPoint.x + i * step + this.offsetX;
 
@@ -53,7 +55,7 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
       let y = this.startPoint.y + this.offsetY;
 
       // 添加波纹效果
-      const wave = Math.sin((distance / this.wavelength) * 2 * Math.PI) * this.amplitude;
+      const wave = Math.sin((distance / safeWavelength) * 2 * Math.PI) * this.amplitude;
       y += wave;
 
       // 添加弯曲效果（二次曲线）
@@ -74,13 +76,22 @@ export class WaveShapeGenerator implements ShapeGeneratorInterface {
    * @returns 包围波纹的最小矩形
    */
   public getBoundingBox(): Rectangle {
-    // 计算波纹的最大垂直范围
-    const maxVerticalExtent = Math.abs(this.amplitude) + Math.abs(this.curvature) * this.length;
+    const points = this.generatePoints();
+    if (points.length === 0) {
+      return new Rectangle(this.startPoint.x, this.startPoint.y, 0, 0);
+    }
 
-    const minX = this.startPoint.x + this.offsetX;
-    const maxX = this.startPoint.x + this.length + this.offsetX;
-    const minY = this.startPoint.y + this.offsetY - maxVerticalExtent;
-    const maxY = this.startPoint.y + this.offsetY + maxVerticalExtent;
+    let minX = points[0]!.x;
+    let maxX = points[0]!.x;
+    let minY = points[0]!.y;
+    let maxY = points[0]!.y;
+
+    for (const point of points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
 
     return new Rectangle(minX, minY, maxX - minX, maxY - minY);
   }

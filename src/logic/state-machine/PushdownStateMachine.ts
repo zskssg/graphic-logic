@@ -17,7 +17,10 @@ export class PushdownStateMachine extends BaseStateMachine {
       throw new Error(`State "${initialStateName}" not found`);
     }
 
-    // 清空栈并添加初始状态
+    // 重新初始化时先退出栈中的状态
+    this.clearStack();
+
+    // 添加初始状态
     this.stateStack = [initialStateName];
 
     // 进入初始状态
@@ -48,7 +51,7 @@ export class PushdownStateMachine extends BaseStateMachine {
     }
 
     // 检查转换
-    this.checkTransitions();
+    this.checkTransitions(deltaTime);
   }
 
   /**
@@ -58,6 +61,10 @@ export class PushdownStateMachine extends BaseStateMachine {
   public override changeState(stateName: string): void {
     if (!this.states.has(stateName)) {
       throw new Error(`State "${stateName}" not found`);
+    }
+
+    if (this.currentState === stateName) {
+      return;
     }
 
     if (this.stateStack.length > 0) {

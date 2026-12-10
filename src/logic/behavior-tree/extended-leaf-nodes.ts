@@ -9,6 +9,7 @@ export class AsyncNode extends LeafNode {
   private asyncAction: (context: any) => Promise<BehaviorNodeStatus>;
   private pendingPromise: Promise<BehaviorNodeStatus> | null = null;
   private result: BehaviorNodeStatus | null = null;
+  private generation: number = 0;
 
   constructor(
     id: string,
@@ -31,13 +32,18 @@ export class AsyncNode extends LeafNode {
 
     // 如果没有挂起的Promise，创建一个
     if (!this.pendingPromise) {
+      const generation = this.generation;
       this.pendingPromise = this.asyncAction(context)
         .then((status) => {
-          this.result = status;
+          if (generation === this.generation) {
+            this.result = status;
+          }
           return status;
         })
         .catch(() => {
-          this.result = BehaviorNodeStatus.ERROR;
+          if (generation === this.generation) {
+            this.result = BehaviorNodeStatus.ERROR;
+          }
           return BehaviorNodeStatus.ERROR;
         });
     }
@@ -49,6 +55,7 @@ export class AsyncNode extends LeafNode {
 
   public override reset(): void {
     super.reset();
+    this.generation++;
     this.pendingPromise = null;
     this.result = null;
   }

@@ -48,7 +48,7 @@ export class BaseScheduler implements TimeSchedulerInterface {
    * @returns 任务ID
    */
   public addTask(time: number, action: () => void, id?: string, once: boolean = true): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const taskId = this.createTaskId(id);
 
     const task: TaskInterface = {
       id: taskId,
@@ -183,6 +183,31 @@ export class BaseScheduler implements TimeSchedulerInterface {
   }
 
   /**
+   * 创建任务ID并校验唯一性
+   * @param id 自定义任务ID（可选）
+   * @returns 唯一的任务ID
+   * @throws 当任务ID已存在时抛出错误
+   */
+  protected createTaskId(id?: string): string {
+    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    if (this.tasks.some((task) => task.id === taskId) || this.completedTasks.has(taskId)) {
+      throw new Error(`Task with id "${taskId}" already exists`);
+    }
+
+    return taskId;
+  }
+
+  /**
+   * 判断任务是否仍在任务列表中
+   * @param task 任务
+   * @returns 是否仍有效
+   */
+  protected isTaskActive(task: TaskInterface): boolean {
+    return this.tasks.includes(task);
+  }
+
+  /**
    * 按时间排序任务
    */
   protected sortTasks(): void {
@@ -198,18 +223,29 @@ export class BaseScheduler implements TimeSchedulerInterface {
 
     const elapsedTime = this.timeProvider() - this.startTime - this.pausedElapsed;
 
-    // 执行到时间的任务
-    for (const task of this.tasks) {
+    // 执行到时间的任务（使用快照，避免任务回调修改列表导致跳过或重复执行）
+    for (const task of this.tasks.slice()) {
+      if (!this.isTaskActive(task)) {
+        continue;
+      }
+
       if (elapsedTime >= task.time && !this.completedTasks.has(task.id)) {
         try {
           task.action();
+        } catch (error) {
+          console.error(`Error executing task ${task.id}:`, error);
+        } finally {
+          // once 任务无论成功失败都只执行一次
           if (task.once) {
             this.completedTasks.add(task.id);
           }
-        } catch (error) {
-          console.error(`Error executing task ${task.id}:`, error);
         }
       }
+    }
+
+    // 任务回调中可能调用 stop/pause，此时不再调度下一帧
+    if (!this.isRunning || this.isPaused) {
+      return;
     }
 
     // 继续循环

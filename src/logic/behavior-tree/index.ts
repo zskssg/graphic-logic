@@ -24,3 +24,6 @@ export * from './extended-leaf-nodes';
 
 // 行为树
 export * from './BehaviorTree';
+
+// 性能优化工具
+export * from './optimization';

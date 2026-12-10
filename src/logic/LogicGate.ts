@@ -9,15 +9,34 @@ export class LogicGate {
   /**
    * 创建一个逻辑门
    * @param type 逻辑门类型
-   * @param inputCount 输入数量（默认为2）
+   * @param inputCount 输入数量（NOT 默认为1，其余类型默认为2）
    */
-  constructor(type: LogicGateType, inputCount: number = 2) {
+  constructor(type: LogicGateType, inputCount?: number) {
     this._type = type;
-    this._inputs = Array.from({ length: inputCount }, (_, index) => ({
+    const resolvedInputCount = inputCount ?? (type === 'NOT' ? 1 : 2);
+    this.validateInputCount(resolvedInputCount);
+    this._inputs = Array.from({ length: resolvedInputCount }, (_, index) => ({
       value: false,
       name: `input${index + 1}`,
     }));
     this._outputs = [{ value: false, name: 'output' }];
+  }
+
+  /**
+   * 校验输入数量是否与逻辑门类型匹配
+   * @param inputCount 输入数量
+   * @throws 当输入数量非法时抛出错误
+   */
+  private validateInputCount(inputCount: number): void {
+    if (!Number.isInteger(inputCount) || inputCount < 1) {
+      throw new Error(`Input count must be a positive integer, got ${inputCount}`);
+    }
+    if (this._type === 'NOT' && inputCount !== 1) {
+      throw new Error('NOT gate requires exactly 1 input');
+    }
+    if ((this._type === 'XOR' || this._type === 'XNOR') && inputCount !== 2) {
+      throw new Error(`${this._type} gate requires exactly 2 inputs`);
+    }
   }
 
   /** 获取逻辑门类型 */
@@ -25,14 +44,14 @@ export class LogicGate {
     return this._type;
   }
 
-  /** 获取输入列表（只读） */
+  /** 获取输入列表（只读副本） */
   public get inputs(): readonly LogicGateInput[] {
-    return [...this._inputs];
+    return this._inputs.map((input) => ({ ...input }));
   }
 
-  /** 获取输出列表（只读） */
+  /** 获取输出列表（只读副本） */
   public get outputs(): readonly LogicGateOutput[] {
-    return [...this._outputs];
+    return this._outputs.map((output) => ({ ...output }));
   }
 
   /**

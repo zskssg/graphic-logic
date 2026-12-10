@@ -21,6 +21,11 @@ export class WaveSpreadTransformation extends EasedTransformation {
   ): Point {
     const progress = this.getProgress(frame, totalFrames);
 
+    // 半径为 0 时无法计算扩散比例，保持原点
+    if (this.maxRadius === 0) {
+      return new Point(point.x, point.y);
+    }
+
     // 计算点到中心的距离
     const dx = point.x - this.center.x;
     const dy = point.y - this.center.y;

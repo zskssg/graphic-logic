@@ -55,9 +55,15 @@ export interface TransitionConditionInterface {
   /**
    * 检查是否可以转换到目标状态
    * @param context 状态机上下文
+   * @param deltaTime 时间增量（可选，供时间相关条件使用）
    * @returns 是否可以转换
    */
-  canTransition(context: any): boolean;
+  canTransition(context: any, deltaTime?: number): boolean;
+
+  /**
+   * 重置条件内部状态（可选，转换成功后由状态机调用）
+   */
+  reset?(): void;
 }
 
 /**

@@ -116,15 +116,18 @@ export class ContextPool {
 export class CachedConditionNode extends ConditionNode {
   private lastContext: any = null;
   private lastResult: boolean | null = null;
+  private lastCacheKey: any = null;
+  private cacheKey: string | undefined;
 
   /**
    * 构造函数
    * @param id 节点ID
    * @param condition 条件函数
-   * @param _cacheKey 缓存键（可选）
+   * @param cacheKey 缓存键（可选，指定上下文属性变化时使缓存失效）
    */
-  constructor(id: string, condition: (context: any) => boolean, _cacheKey?: string) {
+  constructor(id: string, condition: (context: any) => boolean, cacheKey?: string) {
     super(id, condition);
+    this.cacheKey = cacheKey;
   }
 
   /**
@@ -133,14 +136,21 @@ export class CachedConditionNode extends ConditionNode {
    * @returns 执行状态
    */
   public override execute(context: any): BehaviorNodeStatus {
-    // 如果上下文相同且有缓存结果，直接返回
-    if (this.lastContext === context && this.lastResult !== null) {
+    const cacheKeyValue = this.cacheKey ? context?.[this.cacheKey] : null;
+
+    // 如果上下文相同、缓存键未变化且有缓存结果，直接返回
+    if (
+      this.lastContext === context &&
+      this.lastCacheKey === cacheKeyValue &&
+      this.lastResult !== null
+    ) {
       return this.lastResult ? BehaviorNodeStatus.SUCCESS : BehaviorNodeStatus.FAILURE;
     }
 
     // 调用父类的execute方法来执行条件
     const status = super.execute(context);
     this.lastContext = context;
+    this.lastCacheKey = cacheKeyValue;
     this.lastResult = status === BehaviorNodeStatus.SUCCESS;
     return status;
   }
@@ -151,6 +161,7 @@ export class CachedConditionNode extends ConditionNode {
   public override reset(): void {
     super.reset();
     this.lastContext = null;
+    this.lastCacheKey = null;
     this.lastResult = null;
   }
 }
@@ -241,15 +252,22 @@ export class PrioritizedBehaviorTree extends BehaviorTree {
   public override execute(context: any): BehaviorNodeStatus {
     // 获取按优先级排序的节点列表
     const prioritizedNodes = this.getPrioritizedNodes(this.root);
+    // 根节点包含子节点时，避免根节点再次遍历子树导致重复执行
+    const candidates =
+      prioritizedNodes.length > 1
+        ? prioritizedNodes.filter((node) => node !== this.root)
+        : prioritizedNodes;
 
     // 按优先级执行节点
-    for (const node of prioritizedNodes) {
+    for (const node of candidates) {
       const status = node.execute(context);
       if (status !== BehaviorNodeStatus.FAILURE) {
+        this.setStatus(status);
         return status;
       }
     }
 
+    this.setStatus(BehaviorNodeStatus.FAILURE);
     return BehaviorNodeStatus.FAILURE;
   }
 
@@ -354,8 +372,8 @@ export class PerformanceMonitor {
       report[nodeId] = {
         averageExecutionTime: avgTime,
         totalExecutions,
-        maxExecutionTime: Math.max(...times),
-        minExecutionTime: Math.min(...times),
+        maxExecutionTime: times.reduce((max, time) => Math.max(max, time), -Infinity),
+        minExecutionTime: times.reduce((min, time) => Math.min(min, time), Infinity),
       };
     });
 

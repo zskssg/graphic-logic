@@ -41,9 +41,9 @@ export class SectorShapeGenerator implements ShapeGeneratorInterface {
     const arcPoints = Math.floor(totalBoundaryPoints * 0.6);
     const radiusPoints = Math.floor(totalBoundaryPoints * 0.2);
 
-    // 确保至少有2个点用于弧线，每条半径至少有1个点
+    // 确保至少有2个点用于弧线，每条半径至少有2个点
     const finalArcPoints = Math.max(2, arcPoints);
-    const finalRadiusPoints = Math.max(1, radiusPoints);
+    const finalRadiusPoints = Math.max(2, radiusPoints);
 
     // 生成弧线上的点（边界）
     this.generateArcPoints(finalArcPoints, points);
@@ -98,46 +98,16 @@ export class SectorShapeGenerator implements ShapeGeneratorInterface {
    * @returns 包围扇形的最小矩形
    */
   public getBoundingBox(): Rectangle {
-    // 计算扇形的边界
-    const angleRange = this.endAngle - this.startAngle;
-
     let minX = this.center.x;
     let maxX = this.center.x;
     let minY = this.center.y;
     let maxY = this.center.y;
 
-    // 检查起始角度和结束角度的点
-    const startX = this.center.x + this.radius * Math.cos(this.startAngle);
-    const startY = this.center.y + this.radius * Math.sin(this.startAngle);
-    const endX = this.center.x + this.radius * Math.cos(this.endAngle);
-    const endY = this.center.y + this.radius * Math.sin(this.endAngle);
-
-    minX = Math.min(minX, startX, endX);
-    maxX = Math.max(maxX, startX, endX);
-    minY = Math.min(minY, startY, endY);
-    maxY = Math.max(maxY, startY, endY);
-
-    // 如果扇形包含某些特殊角度，需要额外检查
-    if (angleRange > Math.PI / 2) {
-      // 检查0度方向
-      if (this.startAngle <= 0 && this.endAngle >= 0) {
-        maxX = Math.max(maxX, this.center.x + this.radius);
-      }
-
-      // 检查90度方向
-      if (this.startAngle <= Math.PI / 2 && this.endAngle >= Math.PI / 2) {
-        maxY = Math.max(maxY, this.center.y + this.radius);
-      }
-
-      // 检查180度方向
-      if (this.startAngle <= Math.PI && this.endAngle >= Math.PI) {
-        minX = Math.min(minX, this.center.x - this.radius);
-      }
-
-      // 检查270度方向
-      if (this.startAngle <= (3 * Math.PI) / 2 && this.endAngle >= (3 * Math.PI) / 2) {
-        minY = Math.min(minY, this.center.y - this.radius);
-      }
+    for (const point of this.generatePoints()) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
     }
 
     return new Rectangle(minX, minY, maxX - minX, maxY - minY);

@@ -36,7 +36,7 @@ export class ConditionalScheduler extends BaseScheduler {
     once: boolean = true,
     condition?: ConditionFunction,
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const taskId = this.createTaskId(id);
 
     const task: ConditionalTaskInterface = {
       id: taskId,
@@ -61,23 +61,37 @@ export class ConditionalScheduler extends BaseScheduler {
 
     const elapsedTime = this.timeProvider() - this.startTime - this.pausedElapsed;
 
-    // 执行到时间且满足条件的任务
-    for (const task of this.tasks) {
+    // 执行到时间且满足条件的任务（使用快照，避免任务回调修改列表）
+    for (const task of this.tasks.slice()) {
+      if (!this.isTaskActive(task)) {
+        continue;
+      }
+
       if (elapsedTime >= task.time && !this.completedTasks.has(task.id)) {
         // 检查条件是否满足
-        const shouldExecute = !task.condition || task.condition();
+        let shouldExecute = false;
+        try {
+          shouldExecute = !task.condition || task.condition();
+        } catch (error) {
+          console.error(`Error evaluating condition for task ${task.id}:`, error);
+        }
 
         if (shouldExecute) {
           try {
             task.action();
+          } catch (error) {
+            console.error(`Error executing task ${task.id}:`, error);
+          } finally {
             if (task.once) {
               this.completedTasks.add(task.id);
             }
-          } catch (error) {
-            console.error(`Error executing task ${task.id}:`, error);
           }
         }
       }
+    }
+
+    if (!this.isRunning || this.isPaused) {
+      return;
     }
 
     // 继续循环

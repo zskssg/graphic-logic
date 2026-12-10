@@ -47,6 +47,20 @@ describe('LogicGate', () => {
       // 私有方法无法直接测试，通过 getOutput 间接验证
       expect(gate.getOutput()).toBe(false);
     });
+
+    it('should default to one input when input count is omitted', () => {
+      const gate = new LogicGate('NOT');
+      gate.setInput(0, true);
+      expect(gate.getOutput()).toBe(false);
+
+      gate.setInput(0, false);
+      expect(gate.getOutput()).toBe(true);
+    });
+
+    it('should reject invalid input count at construction time', () => {
+      expect(() => new LogicGate('NOT', 2)).toThrow('NOT gate requires exactly 1 input');
+      expect(() => new LogicGate('XOR', 3)).toThrow('XOR gate requires exactly 2 inputs');
+    });
   });
 
   describe('NAND Gate', () => {
@@ -105,6 +119,22 @@ describe('LogicGate', () => {
       gate.setInput(1, false);
       expect(gate.getOutput()).toBe(false);
     });
+  });
+
+  it('should return defensive copies from inputs and outputs', () => {
+    const gate = new LogicGate('AND');
+
+    gate.inputs[0]!.value = true;
+    gate.inputs[1]!.value = true;
+    expect(gate.getOutput()).toBe(false);
+
+    gate.setInput(0, true);
+    gate.setInput(1, true);
+    expect(gate.getOutput()).toBe(true);
+
+    const outputs = gate.outputs;
+    outputs[0]!.value = false;
+    expect(gate.getOutput()).toBe(true);
   });
 
   it('should set input by name', () => {

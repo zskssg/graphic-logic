@@ -20,7 +20,13 @@ declare global {
  */
 export const isTestEnvironment = (): boolean => {
   try {
-    // 在浏览器环境中检查Vitest
+    // Vitest 会在 Node 环境中设置 process.env.VITEST
+    const globalProcess = (globalThis as any).process;
+    if (globalProcess?.env?.VITEST) {
+      return true;
+    }
+
+    // 在浏览器环境中检查 Vitest 标记
     if (typeof window !== 'undefined') {
       return (window as any).__VITEST__ !== undefined;
     }

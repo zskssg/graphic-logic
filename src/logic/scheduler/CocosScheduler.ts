@@ -13,10 +13,15 @@ export class CocosScheduler extends BaseScheduler {
     super({
       timeProvider: () => Date.now(),
       requestAnimationFrame: (callback) => {
-        return component.scheduleOnce(() => callback(Date.now()), 0);
+        // Cocos 的 scheduleOnce 不返回 ID，需要保留回调以便 unschedule
+        const scheduledCallback = () => callback(Date.now());
+        component.scheduleOnce(scheduledCallback, 0);
+        return scheduledCallback;
       },
       cancelAnimationFrame: (id) => {
-        component.unschedule(id);
+        if (id) {
+          component.unschedule(id);
+        }
       },
     });
   }

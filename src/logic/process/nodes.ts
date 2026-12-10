@@ -38,6 +38,14 @@ export abstract class BaseProcessNode implements ProcessNodeInterface {
    * @returns 下一个节点ID或ID数组（并行节点）
    */
   public abstract getNextNodeId(context: any, result?: any): string | string[] | null;
+
+  /**
+   * 取消节点执行（默认无操作，支持取消的节点自行覆盖）
+   * @param _context 流程上下文
+   */
+  public cancel(_context?: any): void {
+    // 默认无操作
+  }
 }
 
 /**
@@ -180,10 +188,13 @@ export class DecisionNode extends BaseProcessNode implements DecisionNodeInterfa
   /**
    * 获取下一个节点ID
    * @param context 流程上下文
-   * @param _result 执行结果（未使用）
+   * @param result 执行结果（包含已求值的决策结果）
    * @returns 下一个节点ID或ID数组
    */
-  public getNextNodeId(context: any, _result?: any): string | string[] {
+  public getNextNodeId(context: any, result?: any): string | string[] {
+    if (result && typeof result === 'object' && 'decision' in result) {
+      return (result as { decision: string | string[] }).decision;
+    }
     return this.condition(context);
   }
 }

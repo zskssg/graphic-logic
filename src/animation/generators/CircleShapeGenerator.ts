@@ -4,11 +4,15 @@ import { ShapeGenerator as ShapeGeneratorInterface } from '../interfaces';
 
 /** 圆形图形生成器 */
 export class CircleShapeGenerator implements ShapeGeneratorInterface {
+  private pointCount: number;
+
   constructor(
     private center: Point,
     private radius: number,
-    private pointCount: number,
-  ) {}
+    pointCount: number,
+  ) {
+    this.pointCount = Math.max(3, pointCount);
+  }
 
   public generatePoints(): Point[] {
     const points: Point[] = [];

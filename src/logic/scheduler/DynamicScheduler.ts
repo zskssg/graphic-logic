@@ -29,7 +29,7 @@ export class DynamicScheduler extends BaseScheduler {
     id?: string,
     once: boolean = true,
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const taskId = this.createTaskId(id);
 
     const task: DynamicTaskInterface = {
       id: taskId,
@@ -72,6 +72,16 @@ export class DynamicScheduler extends BaseScheduler {
       task.enabled = updates.enabled;
     }
 
+    // 动态修改后允许已完成的任务重新执行
+    if (
+      updates.time !== undefined ||
+      updates.action !== undefined ||
+      updates.enabled === true ||
+      updates.once === false
+    ) {
+      this.completedTasks.delete(id);
+    }
+
     // 如果时间改变，重新排序
     if (updates.time !== undefined) {
       this.sortTasks();
@@ -107,18 +117,27 @@ export class DynamicScheduler extends BaseScheduler {
 
     const elapsedTime = this.timeProvider() - this.startTime - this.pausedElapsed;
 
-    // 执行到时间且启用的任务
-    for (const task of this.tasks) {
+    // 执行到时间且启用的任务（使用快照，避免任务回调修改列表）
+    for (const task of this.tasks.slice()) {
+      if (!this.isTaskActive(task)) {
+        continue;
+      }
+
       if (task.enabled && elapsedTime >= task.time && !this.completedTasks.has(task.id)) {
         try {
           task.action();
+        } catch (error) {
+          console.error(`Error executing task ${task.id}:`, error);
+        } finally {
           if (task.once) {
             this.completedTasks.add(task.id);
           }
-        } catch (error) {
-          console.error(`Error executing task ${task.id}:`, error);
         }
       }
+    }
+
+    if (!this.isRunning || this.isPaused) {
+      return;
     }
 
     // 继续循环

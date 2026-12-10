@@ -31,7 +31,7 @@ export class GroupScheduler extends BaseScheduler {
     once: boolean = true,
     group: string = 'default',
   ): string {
-    const taskId = id || `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const taskId = this.createTaskId(id);
 
     const task: GroupTaskInterface = {
       id: taskId,
@@ -54,13 +54,13 @@ export class GroupScheduler extends BaseScheduler {
    */
   public removeGroup(group: string): number {
     const initialLength = this.tasks.length;
+    const removedTaskIds = this.tasks.filter((task) => task.group === group).map((task) => task.id);
+
     this.tasks = this.tasks.filter((task) => task.group !== group);
 
     // 同时从已完成任务中移除
-    this.tasks.forEach((task) => {
-      if (task.group === group) {
-        this.completedTasks.delete(task.id);
-      }
+    removedTaskIds.forEach((id) => {
+      this.completedTasks.delete(id);
     });
 
     return initialLength - this.tasks.length;

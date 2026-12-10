@@ -43,24 +43,28 @@ export class TruncatedConeShapeGenerator implements ShapeGeneratorInterface {
     const totalBoundaryPoints = safePointCount;
 
     // 分配点数：上下底面各40%，侧面连接线20%
-    const circumferencePoints = Math.floor(totalBoundaryPoints * 0.4);
-    const sideLinesCount = Math.floor(totalBoundaryPoints * 0.2);
-
-    // 确保至少有2个点用于上下底面
-    const finalCircumferencePoints = Math.max(2, circumferencePoints);
-    const finalSideLinesCount = Math.max(1, sideLinesCount);
+    const circumferencePoints = Math.max(2, Math.floor(totalBoundaryPoints * 0.4));
+    const sideLinesCount = Math.max(1, Math.floor(totalBoundaryPoints * 0.2));
 
     // 生成上底面的点（边界）
-    this.generateCirclePoints(topCenter, this.topRadius, finalCircumferencePoints, points);
+    this.generateCirclePoints(topCenter, this.topRadius, circumferencePoints, points);
 
     // 生成下底面的点（边界）
-    this.generateCirclePoints(bottomCenter, this.bottomRadius, finalCircumferencePoints, points);
+    this.generateCirclePoints(bottomCenter, this.bottomRadius, circumferencePoints, points);
 
-    // 生成侧面的连接线（边界）
-    const remainingPoints = totalBoundaryPoints - points.length;
-    const pointsPerSide = Math.max(1, Math.floor(remainingPoints / finalSideLinesCount));
+    // 将剩余点数均匀分配到侧面连接线上
+    const remainingPoints = Math.max(0, totalBoundaryPoints - points.length);
+    const basePointsPerLine = Math.floor(remainingPoints / sideLinesCount);
+    let extraPoints = remainingPoints % sideLinesCount;
 
-    this.generateSideLines(topCenter, bottomCenter, finalSideLinesCount, pointsPerSide, points);
+    for (let i = 0; i < sideLinesCount; i++) {
+      const pointsForLine = basePointsPerLine + (extraPoints > 0 ? 1 : 0);
+      if (extraPoints > 0) {
+        extraPoints--;
+      }
+
+      this.generateSideLine(topCenter, bottomCenter, i, sideLinesCount, pointsForLine, points);
+    }
 
     return points;
   }
@@ -87,38 +91,42 @@ export class TruncatedConeShapeGenerator implements ShapeGeneratorInterface {
   }
 
   /**
-   * 生成侧面连接线
+   * 生成一条侧面连接线
    * @param topCenter 上底面中心
    * @param bottomCenter 下底面中心
+   * @param lineIndex 连接线索引
    * @param linesCount 连接线数量
-   * @param pointsPerLine 每条线上的点数
+   * @param pointsCount 该线上的点数
    * @param points 点集合
    */
-  private generateSideLines(
+  private generateSideLine(
     topCenter: Point,
     bottomCenter: Point,
+    lineIndex: number,
     linesCount: number,
-    pointsPerLine: number,
+    pointsCount: number,
     points: Point[],
   ): void {
-    for (let i = 0; i < linesCount; i++) {
-      const angle = (i / linesCount) * 2 * Math.PI;
+    if (pointsCount <= 0) {
+      return;
+    }
 
-      // 上底面点
-      const topX = topCenter.x + this.topRadius * Math.cos(angle);
-      const topY = topCenter.y + this.topRadius * Math.sin(angle);
+    const angle = (lineIndex / linesCount) * 2 * Math.PI;
 
-      // 下底面点
-      const bottomX = bottomCenter.x + this.bottomRadius * Math.cos(angle);
-      const bottomY = bottomCenter.y + this.bottomRadius * Math.sin(angle);
+    // 上底面点
+    const topX = topCenter.x + this.topRadius * Math.cos(angle);
+    const topY = topCenter.y + this.topRadius * Math.sin(angle);
 
-      // 生成连接线上的点（不包括端点，避免重复）
-      for (let j = 1; j < pointsPerLine; j++) {
-        const t = j / pointsPerLine;
-        const x = topX + (bottomX - topX) * t;
-        const y = topY + (bottomY - topY) * t;
-        points.push(new Point(x, y));
-      }
+    // 下底面点
+    const bottomX = bottomCenter.x + this.bottomRadius * Math.cos(angle);
+    const bottomY = bottomCenter.y + this.bottomRadius * Math.sin(angle);
+
+    // 生成连接线上的点（不包括端点，避免重复）
+    for (let j = 0; j < pointsCount; j++) {
+      const t = (j + 1) / (pointsCount + 1);
+      const x = topX + (bottomX - topX) * t;
+      const y = topY + (bottomY - topY) * t;
+      points.push(new Point(x, y));
     }
   }
 

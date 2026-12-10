@@ -38,8 +38,10 @@ export class EllipseShapeGenerator implements ShapeGeneratorInterface {
     // 确保点数至少为2
     const safePointCount = Math.max(2, this.pointCount);
 
-    // 计算角度间隔
-    const angleStep = (this.endAngle - this.startAngle) / (safePointCount - 1);
+    // 计算角度间隔（整圆不使用 count - 1，避免首尾点重复）
+    const span = this.endAngle - this.startAngle;
+    const isFullCircle = Math.abs(span) >= 2 * Math.PI - 1e-9;
+    const angleStep = span / (isFullCircle ? safePointCount : safePointCount - 1);
 
     // 计算旋转矩阵
     const cosRotation = Math.cos(this.rotationAngle);
@@ -69,14 +71,24 @@ export class EllipseShapeGenerator implements ShapeGeneratorInterface {
    * @returns 包围椭圆形的最小矩形
    */
   public getBoundingBox(): Rectangle {
-    // 计算旋转后的边界
-    const cos = Math.cos(this.rotationAngle);
-    const sin = Math.sin(this.rotationAngle);
+    const points = this.generatePoints();
+    if (points.length === 0) {
+      return new Rectangle(this.center.x, this.center.y, 0, 0);
+    }
 
-    const width = Math.abs(this.radiusX * cos) + Math.abs(this.radiusY * sin);
-    const height = Math.abs(this.radiusX * sin) + Math.abs(this.radiusY * cos);
+    let minX = points[0]!.x;
+    let maxX = points[0]!.x;
+    let minY = points[0]!.y;
+    let maxY = points[0]!.y;
 
-    return new Rectangle(this.center.x - width, this.center.y - height, width * 2, height * 2);
+    for (const point of points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+
+    return new Rectangle(minX, minY, maxX - minX, maxY - minY);
   }
 
   /**
