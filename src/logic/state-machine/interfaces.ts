@@ -1,3 +1,5 @@
+import { EventListener } from '../../utils/event-emitter';
+
 /**
  * 状态接口
  */
@@ -98,6 +100,34 @@ export interface TransitionInterface {
 }
 
 /**
+ * 状态机事件
+ */
+export interface StateMachineEvents {
+  /** 进入状态 */
+  'state:enter': { state: string };
+  /** 退出状态 */
+  'state:exit': { state: string };
+  /** 状态转换 */
+  transition: { from: string; to: string; label?: string };
+}
+
+/**
+ * 状态机快照
+ */
+export interface StateMachineSnapshot {
+  /** 快照版本 */
+  version: 1;
+  /** 当前状态名称 */
+  currentState: string;
+  /** 状态机上下文 */
+  context: unknown;
+  /** 分层状态机的活动状态路径 */
+  activeStates?: string[];
+  /** 下推状态机的状态栈 */
+  stack?: string[];
+}
+
+/**
  * 状态机接口
  */
 export interface StateMachineInterface {
@@ -154,4 +184,54 @@ export interface StateMachineInterface {
    * @returns 转换数组
    */
   getTransitions(): TransitionInterface[];
+
+  /**
+   * 获取所有转换
+   * @returns 全部转换数组
+   */
+  getAllTransitions(): TransitionInterface[];
+
+  /**
+   * 订阅状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  on<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): () => void;
+
+  /**
+   * 取消订阅状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   */
+  off<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): void;
+
+  /**
+   * 只订阅一次状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  once<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): () => void;
+
+  /**
+   * 获取状态机快照
+   * @returns 状态机快照
+   */
+  getSnapshot(): StateMachineSnapshot;
+
+  /**
+   * 恢复状态机快照
+   * @param snapshot 状态机快照
+   */
+  restoreSnapshot(snapshot: StateMachineSnapshot): void;
 }

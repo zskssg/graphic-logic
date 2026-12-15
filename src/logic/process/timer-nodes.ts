@@ -1,3 +1,4 @@
+import { nextCronTime } from './cron';
 import { BaseProcessNode } from './nodes';
 import { isTestEnvironment } from './platform-adapter';
 
@@ -210,16 +211,27 @@ export class DelayNode extends BaseProcessNode {
 }
 
 /**
+ * 单次 setTimeout 的最大延迟（约 24.8 天）
+ */
+const MAX_TIMEOUT = 2_147_483_647;
+
+/**
+ * Cron 等待中的定时器
+ */
+interface CronTimerEntry {
+  timerId: any;
+  resolve: (value: any) => void;
+  context: any;
+  targetTime: number;
+}
+
+/**
  * Cron定时器节点类
  * 支持基于cron表达式的定时执行
  */
 export class CronNode extends BaseProcessNode {
   /** 等待中的定时器 */
-  private pendingTimers: Set<{
-    timerId: any;
-    resolve: (value: any) => void;
-    context: any;
-  }> = new Set();
+  private pendingTimers: Set<CronTimerEntry> = new Set();
 
   /**
    * 构造函数
@@ -243,35 +255,51 @@ export class CronNode extends BaseProcessNode {
    * @returns 执行结果（Promise）
    */
   public execute(context: any): Promise<any> {
-    const mockNextExecution = Date.now() + 1000;
+    const nextExecution = nextCronTime(this.cronExpression).getTime();
 
     // 测试环境中立即返回，生产环境使用定时器
     if (isTestEnvironment()) {
       return Promise.resolve({
         cron: 'triggered',
         expression: this.cronExpression,
-        nextExecution: mockNextExecution,
+        nextExecution,
       });
     }
 
     return new Promise((resolve) => {
-      const entry = {
-        timerId: null as any,
+      const entry: CronTimerEntry = {
+        timerId: null,
         resolve,
         context,
+        targetTime: nextExecution,
       };
 
-      entry.timerId = setTimeout(() => {
-        this.pendingTimers.delete(entry);
-        resolve({
-          cron: 'triggered',
-          expression: this.cronExpression,
-          nextExecution: mockNextExecution,
-        });
-      }, 1000);
-
       this.pendingTimers.add(entry);
+      this.schedule(entry);
     });
+  }
+
+  /**
+   * 调度下一次检查
+   * @param entry 定时器条目
+   */
+  private schedule(entry: CronTimerEntry): void {
+    const remaining = entry.targetTime - Date.now();
+    const wait = Math.max(0, Math.min(remaining, MAX_TIMEOUT));
+
+    entry.timerId = setTimeout(() => {
+      if (entry.targetTime - Date.now() > 0) {
+        this.schedule(entry);
+        return;
+      }
+
+      this.pendingTimers.delete(entry);
+      entry.resolve({
+        cron: 'triggered',
+        expression: this.cronExpression,
+        nextExecution: entry.targetTime,
+      });
+    }, wait);
   }
 
   /**
@@ -306,7 +334,7 @@ export class CronNode extends BaseProcessNode {
       entry.resolve({
         cron: 'cancelled',
         expression: this.cronExpression,
-        nextExecution: Date.now(),
+        nextExecution: entry.targetTime,
       });
       this.pendingTimers.delete(entry);
     });

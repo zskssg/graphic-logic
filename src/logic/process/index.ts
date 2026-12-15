@@ -8,6 +8,9 @@ export * from './interfaces';
 // 平台适配层
 export * from './platform-adapter';
 
+// Cron 解析
+export * from './cron';
+
 // 基础节点实现
 export * from './nodes';
 

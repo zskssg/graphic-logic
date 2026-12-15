@@ -1,4 +1,12 @@
-import { StateInterface, TransitionInterface, StateMachineInterface } from './interfaces';
+import { EventEmitter, EventListener } from '../../utils/event-emitter';
+import { cloneSnapshotValue } from '../../utils/snapshot';
+import {
+  StateInterface,
+  TransitionInterface,
+  StateMachineInterface,
+  StateMachineEvents,
+  StateMachineSnapshot,
+} from './interfaces';
 
 /**
  * 基础状态机类
@@ -16,6 +24,9 @@ export class BaseStateMachine implements StateMachineInterface {
 
   /** 状态机上下文 */
   protected context: any;
+
+  /** 状态机事件 */
+  protected events: EventEmitter<StateMachineEvents> = new EventEmitter<StateMachineEvents>();
 
   /**
    * 构造函数
@@ -36,14 +47,19 @@ export class BaseStateMachine implements StateMachineInterface {
 
     // 重新初始化时先退出当前状态
     if (this.currentState) {
-      const previousState = this.states.get(this.currentState);
-      previousState?.exit(this.context);
+      const previousStateName = this.currentState;
+      const previousState = this.states.get(previousStateName);
+      if (previousState) {
+        previousState.exit(this.context);
+        this.events.emit('state:exit', { state: previousStateName });
+      }
     }
 
     this.currentState = initialStateName;
     const initialState = this.states.get(initialStateName);
     if (initialState) {
       initialState.enter(this.context);
+      this.events.emit('state:enter', { state: initialStateName });
     }
   }
 
@@ -104,6 +120,7 @@ export class BaseStateMachine implements StateMachineInterface {
     const currentState = this.states.get(this.currentState);
     if (currentState) {
       currentState.exit(this.context);
+      this.events.emit('state:exit', { state: this.currentState });
     }
 
     // 切换到新状态
@@ -113,6 +130,7 @@ export class BaseStateMachine implements StateMachineInterface {
     const newState = this.states.get(stateName);
     if (newState) {
       newState.enter(this.context);
+      this.events.emit('state:enter', { state: stateName });
     }
   }
 
@@ -156,6 +174,75 @@ export class BaseStateMachine implements StateMachineInterface {
   }
 
   /**
+   * 订阅状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  public on<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): () => void {
+    return this.events.on(event, listener);
+  }
+
+  /**
+   * 取消订阅状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   */
+  public off<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): void {
+    this.events.off(event, listener);
+  }
+
+  /**
+   * 只订阅一次状态机事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  public once<K extends keyof StateMachineEvents>(
+    event: K,
+    listener: EventListener<StateMachineEvents[K]>,
+  ): () => void {
+    return this.events.once(event, listener);
+  }
+
+  /**
+   * 获取状态机快照
+   * @returns 状态机快照
+   */
+  public getSnapshot(): StateMachineSnapshot {
+    return {
+      version: 1,
+      currentState: this.currentState,
+      context: cloneSnapshotValue(this.context),
+    };
+  }
+
+  /**
+   * 恢复状态机快照
+   * 恢复时会重新进入快照中的状态，并触发 state:enter 事件。
+   * @param snapshot 状态机快照
+   */
+  public restoreSnapshot(snapshot: StateMachineSnapshot): void {
+    if (snapshot.version !== 1) {
+      throw new Error(`Unsupported snapshot version: ${snapshot.version}`);
+    }
+
+    this.context = cloneSnapshotValue(snapshot.context);
+    if (snapshot.currentState) {
+      this.initialize(snapshot.currentState);
+      return;
+    }
+
+    this.currentState = '';
+  }
+
+  /**
    * 检查转换条件并执行转换
    * @param deltaTime 时间增量
    */
@@ -167,6 +254,11 @@ export class BaseStateMachine implements StateMachineInterface {
 
     for (const transition of stateTransitions) {
       if (transition.condition.canTransition(this.context, deltaTime)) {
+        const payload: StateMachineEvents['transition'] = transition.label
+          ? { from: transition.from, to: transition.to, label: transition.label }
+          : { from: transition.from, to: transition.to };
+        this.events.emit('transition', payload);
+
         // 执行转换动作（如果有）
         if (transition.action) {
           transition.action(this.context);

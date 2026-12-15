@@ -14,6 +14,7 @@ export * from './animation';
 
 // 工具函数
 export * from './utils/math';
+export * from './utils/event-emitter';
 
 // 类型定义
 export * from './types';

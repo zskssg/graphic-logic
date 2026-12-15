@@ -1,3 +1,5 @@
+import { EventListener } from '../../utils/event-emitter';
+
 /**
  * 流程节点接口
  */
@@ -135,6 +137,47 @@ export interface ProcessDefinitionInterface {
 }
 
 /**
+ * 流程状态
+ */
+export type ProcessInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+/**
+ * 流程实例事件
+ */
+export interface ProcessInstanceEvents {
+  /** 节点开始执行 */
+  'node:enter': { nodeId: string; nodeName: string };
+  /** 节点执行结束 */
+  'node:exit': { nodeId: string; result: unknown };
+  /** 节点执行失败 */
+  'node:error': { nodeId: string; error: unknown };
+  /** 流程状态变化 */
+  'status:change': { status: ProcessInstanceStatus };
+  /** 流程完成 */
+  complete: { context: unknown };
+  /** 流程取消 */
+  cancel: { context: unknown };
+}
+
+/**
+ * 流程实例快照
+ */
+export interface ProcessInstanceSnapshot {
+  /** 快照版本 */
+  version: 1;
+  /** 实例ID */
+  id: string;
+  /** 流程状态 */
+  status: ProcessInstanceStatus;
+  /** 当前节点ID */
+  currentNodeId: string | null;
+  /** 流程上下文 */
+  context: unknown;
+  /** 流程历史 */
+  history: ProcessHistoryItem[];
+}
+
+/**
  * 流程实例接口
  */
 export interface ProcessInstanceInterface {
@@ -161,13 +204,63 @@ export interface ProcessInstanceInterface {
   /**
    * 流程状态
    */
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  status: ProcessInstanceStatus;
 
   /**
    * 执行流程
    * @returns 执行结果
    */
   execute(): Promise<any>;
+
+  /**
+   * 订阅流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  on<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): () => void;
+
+  /**
+   * 取消订阅流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   */
+  off<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): void;
+
+  /**
+   * 只订阅一次流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  once<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): () => void;
+
+  /**
+   * 获取运行时快照
+   * @returns 流程快照
+   */
+  getSnapshot(): ProcessInstanceSnapshot;
+
+  /**
+   * 恢复运行时快照
+   * @param snapshot 流程快照
+   */
+  restoreSnapshot(snapshot: ProcessInstanceSnapshot): void;
+
+  /**
+   * 从当前节点继续执行
+   * @returns 执行结果
+   */
+  resume(): Promise<unknown>;
 
   /**
    * 取消流程
