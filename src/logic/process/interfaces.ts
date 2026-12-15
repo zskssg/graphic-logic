@@ -37,6 +37,12 @@ export interface ProcessNodeInterface {
    * @param context 流程上下文（用于区分不同流程实例）
    */
   cancel?(context?: any): void;
+
+  /**
+   * 获取静态后继节点ID（可选，用于可视化导出，不执行条件）
+   * @returns 后继节点ID数组
+   */
+  getStaticNextNodeIds?(): string[];
 }
 
 /**

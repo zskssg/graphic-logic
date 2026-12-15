@@ -43,6 +43,14 @@ export class LoopNode extends BaseProcessNode {
   public getNextNodeId(context: any, _result?: any): string {
     return this.condition(context) ? this.bodyNodeId : this.exitNodeId;
   }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 循环体与退出节点ID
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.bodyNodeId, this.exitNodeId];
+  }
 }
 
 /**
@@ -81,6 +89,14 @@ export class ContinueNode extends BaseProcessNode {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.loopNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 循环节点ID
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.loopNodeId];
   }
 }
 
@@ -145,6 +161,14 @@ export class ForEachNode extends BaseProcessNode {
   public getNextNodeId(context: any, _result?: any): string {
     const collection = context?.[this.collectionKey] || [];
     return this.resolveIndex(context) < collection.length ? this.bodyNodeId : this.exitNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 循环体与退出节点ID
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.bodyNodeId, this.exitNodeId];
   }
 
   /**
@@ -238,5 +262,13 @@ export class ForEachContinueNode extends BaseProcessNode {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.forEachNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns ForEach节点ID
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.forEachNodeId];
   }
 }

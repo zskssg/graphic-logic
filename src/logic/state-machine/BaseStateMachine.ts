@@ -142,6 +142,20 @@ export class BaseStateMachine implements StateMachineInterface {
   }
 
   /**
+   * 获取所有转换（副本）
+   * @returns 全部转换数组
+   */
+  public getAllTransitions(): TransitionInterface[] {
+    const result: TransitionInterface[] = [];
+
+    this.transitions.forEach((transitions) => {
+      result.push(...transitions.map((transition) => ({ ...transition })));
+    });
+
+    return result;
+  }
+
+  /**
    * 检查转换条件并执行转换
    * @param deltaTime 时间增量
    */

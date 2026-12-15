@@ -90,6 +90,11 @@ export interface TransitionInterface {
    * @param context 状态机上下文
    */
   action?: (context: any) => void;
+
+  /**
+   * 转换标签（可选，用于可视化导出）
+   */
+  label?: string;
 }
 
 /**

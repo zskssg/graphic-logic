@@ -46,6 +46,14 @@ export abstract class BaseProcessNode implements ProcessNodeInterface {
   public cancel(_context?: any): void {
     // 默认无操作
   }
+
+  /**
+   * 获取静态后继节点ID（默认无，用于可视化导出）
+   * @returns 后继节点ID数组
+   */
+  public getStaticNextNodeIds(): string[] {
+    return [];
+  }
 }
 
 /**
@@ -82,6 +90,14 @@ export class StartNode extends BaseProcessNode {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
   }
 }
 
@@ -155,6 +171,14 @@ export class TaskNode extends BaseProcessNode implements TaskNodeInterface {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
   }
 }
 
@@ -237,6 +261,14 @@ export class ParallelNode extends BaseProcessNode implements ParallelNodeInterfa
   public getNextNodeId(_context: any, _result?: any): string[] {
     return this.branches;
   }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 并行分支节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [...this.branches];
+  }
 }
 
 /**
@@ -280,5 +312,13 @@ export class SubprocessNode extends BaseProcessNode implements SubprocessNodeInt
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
   }
 }

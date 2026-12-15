@@ -75,6 +75,14 @@ export class TimerNode extends BaseProcessNode {
   }
 
   /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
+  }
+
+  /**
    * 取消等待中的定时器
    * @param context 流程上下文（传入时只取消该实例的定时器）
    */
@@ -173,6 +181,14 @@ export class DelayNode extends BaseProcessNode {
   }
 
   /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
+  }
+
+  /**
    * 取消等待中的延迟定时器
    * @param context 流程上下文（传入时只取消该实例的定时器）
    */
@@ -266,6 +282,14 @@ export class CronNode extends BaseProcessNode {
    */
   public getNextNodeId(_context: any, _result?: any): string {
     return this.nextNodeId;
+  }
+
+  /**
+   * 获取静态后继节点ID
+   * @returns 后继节点ID数组
+   */
+  public override getStaticNextNodeIds(): string[] {
+    return [this.nextNodeId];
   }
 
   /**

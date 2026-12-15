@@ -14,3 +14,6 @@ export * from './transformations';
 
 // 动画生成器
 export * from './AnimationGenerator';
+
+// 渲染输出
+export * from './rendering';
