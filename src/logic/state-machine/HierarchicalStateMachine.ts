@@ -1,5 +1,6 @@
+import { cloneSnapshotValue } from '../../utils/snapshot';
 import { BaseStateMachine } from './BaseStateMachine';
-import { HierarchicalStateInterface } from './interfaces';
+import { HierarchicalStateInterface, StateMachineSnapshot } from './interfaces';
 
 /**
  * 分层状态机类
@@ -38,8 +39,15 @@ export class HierarchicalStateMachine extends BaseStateMachine {
 
     // 重新初始化时先退出当前活动路径（从叶到根）
     for (let i = this.activeStatePath.length - 1; i >= 0; i--) {
-      const previousState = this.states.get(this.activeStatePath[i]!);
-      previousState?.exit(this.context);
+      const previousStateName = this.activeStatePath[i];
+      if (!previousStateName) {
+        continue;
+      }
+      const previousState = this.states.get(previousStateName);
+      if (previousState) {
+        previousState.exit(this.context);
+        this.events.emit('state:exit', { state: previousStateName });
+      }
     }
 
     // 构建状态路径
@@ -50,6 +58,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
       const state = this.states.get(stateName);
       if (state) {
         state.enter(this.context);
+        this.events.emit('state:enter', { state: stateName });
       }
     }
 
@@ -98,6 +107,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
         const state = this.states.get(pathStateName);
         if (state) {
           state.exit(this.context);
+          this.events.emit('state:exit', { state: pathStateName });
         }
       }
     }
@@ -109,6 +119,7 @@ export class HierarchicalStateMachine extends BaseStateMachine {
         const state = this.states.get(pathStateName);
         if (state) {
           state.enter(this.context);
+          this.events.emit('state:enter', { state: pathStateName });
         }
       }
     }
@@ -123,6 +134,40 @@ export class HierarchicalStateMachine extends BaseStateMachine {
    */
   public getActiveStates(): string[] {
     return [...this.activeStatePath];
+  }
+
+  /**
+   * 获取状态机快照
+   * @returns 包含活动状态路径的快照
+   */
+  public override getSnapshot(): StateMachineSnapshot {
+    return {
+      ...super.getSnapshot(),
+      activeStates: this.getActiveStates(),
+    };
+  }
+
+  /**
+   * 恢复状态机快照
+   * @param snapshot 状态机快照
+   */
+  public override restoreSnapshot(snapshot: StateMachineSnapshot): void {
+    if (snapshot.version !== 1) {
+      throw new Error(`Unsupported snapshot version: ${snapshot.version}`);
+    }
+
+    const activeStates = snapshot.activeStates;
+    const fallbackState = activeStates?.[activeStates.length - 1] ?? '';
+    const targetState = snapshot.currentState || fallbackState;
+
+    this.context = cloneSnapshotValue(snapshot.context);
+    if (targetState) {
+      this.initialize(targetState);
+      return;
+    }
+
+    this.activeStatePath = [];
+    this.currentState = '';
   }
 
   /**

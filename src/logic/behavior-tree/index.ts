@@ -27,3 +27,6 @@ export * from './BehaviorTree';
 
 // 性能优化工具
 export * from './optimization';
+
+// 可视化导出
+export * from './exporters';

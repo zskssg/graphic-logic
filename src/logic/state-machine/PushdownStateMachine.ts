@@ -1,4 +1,6 @@
+import { cloneSnapshotValue } from '../../utils/snapshot';
 import { BaseStateMachine } from './BaseStateMachine';
+import { StateMachineSnapshot } from './interfaces';
 
 /**
  * 下推状态机类
@@ -27,6 +29,7 @@ export class PushdownStateMachine extends BaseStateMachine {
     const initialState = this.states.get(initialStateName);
     if (initialState) {
       initialState.enter(this.context);
+      this.events.emit('state:enter', { state: initialStateName });
     }
 
     this.currentState = initialStateName;
@@ -73,6 +76,7 @@ export class PushdownStateMachine extends BaseStateMachine {
       const currentState = this.states.get(currentStateName);
       if (currentState) {
         currentState.exit(this.context);
+        this.events.emit('state:exit', { state: currentStateName });
       }
     }
 
@@ -81,6 +85,7 @@ export class PushdownStateMachine extends BaseStateMachine {
     const newState = this.states.get(stateName);
     if (newState) {
       newState.enter(this.context);
+      this.events.emit('state:enter', { state: stateName });
     }
 
     this.currentState = stateName;
@@ -99,6 +104,7 @@ export class PushdownStateMachine extends BaseStateMachine {
     const newState = this.states.get(stateName);
     if (newState) {
       newState.enter(this.context);
+      this.events.emit('state:enter', { state: stateName });
     }
 
     // 将新状态压入栈
@@ -120,6 +126,7 @@ export class PushdownStateMachine extends BaseStateMachine {
       const currentState = this.states.get(currentStateName);
       if (currentState) {
         currentState.exit(this.context);
+        this.events.emit('state:exit', { state: currentStateName });
       }
     }
 
@@ -165,11 +172,62 @@ export class PushdownStateMachine extends BaseStateMachine {
         const state = this.states.get(stateName);
         if (state) {
           state.exit(this.context);
+          this.events.emit('state:exit', { state: stateName });
         }
       }
     }
 
     this.stateStack = [];
     this.currentState = '';
+  }
+
+  /**
+   * 获取状态机快照
+   * @returns 包含状态栈的快照
+   */
+  public override getSnapshot(): StateMachineSnapshot {
+    return {
+      ...super.getSnapshot(),
+      stack: this.getStateStack(),
+    };
+  }
+
+  /**
+   * 恢复状态机快照
+   * @param snapshot 状态机快照
+   */
+  public override restoreSnapshot(snapshot: StateMachineSnapshot): void {
+    if (snapshot.version !== 1) {
+      throw new Error(`Unsupported snapshot version: ${snapshot.version}`);
+    }
+
+    const stack = snapshot.stack;
+    if (stack === undefined) {
+      super.restoreSnapshot(snapshot);
+      return;
+    }
+
+    for (const stateName of stack) {
+      if (!this.states.has(stateName)) {
+        throw new Error(`State "${stateName}" not found`);
+      }
+    }
+
+    this.clearStack();
+    this.context = cloneSnapshotValue(snapshot.context);
+    this.stateStack = [...stack];
+
+    const topStateName = this.stateStack[this.stateStack.length - 1];
+    if (!topStateName) {
+      this.currentState = '';
+      return;
+    }
+
+    const topState = this.states.get(topStateName);
+    if (topState) {
+      topState.enter(this.context);
+      this.events.emit('state:enter', { state: topStateName });
+    }
+    this.currentState = topStateName;
   }
 }

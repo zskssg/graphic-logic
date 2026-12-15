@@ -1,8 +1,13 @@
+import { EventEmitter, EventListener } from '../../utils/event-emitter';
+import { cloneSnapshotValue } from '../../utils/snapshot';
 import {
   ProcessInstanceInterface,
   ProcessDefinitionInterface,
   ProcessHistoryItem,
   ProcessNodeInterface,
+  ProcessInstanceEvents,
+  ProcessInstanceSnapshot,
+  ProcessInstanceStatus,
 } from './interfaces';
 
 /**
@@ -46,7 +51,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
   /**
    * 流程状态
    */
-  public status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' = 'pending';
+  public status: ProcessInstanceStatus = 'pending';
 
   /**
    * 流程历史记录
@@ -74,6 +79,11 @@ export class ProcessInstance implements ProcessInstanceInterface {
   private recordedErrors: WeakSet<object> = new WeakSet();
 
   /**
+   * 流程事件
+   */
+  private events: EventEmitter<ProcessInstanceEvents> = new EventEmitter<ProcessInstanceEvents>();
+
+  /**
    * 构造函数
    * @param id 实例ID
    * @param definition 流程定义
@@ -86,12 +96,120 @@ export class ProcessInstance implements ProcessInstanceInterface {
   ) {}
 
   /**
+   * 订阅流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  public on<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): () => void {
+    return this.events.on(event, listener);
+  }
+
+  /**
+   * 取消订阅流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   */
+  public off<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): void {
+    this.events.off(event, listener);
+  }
+
+  /**
+   * 只订阅一次流程事件
+   * @param event 事件名称
+   * @param listener 监听器
+   * @returns 取消订阅函数
+   */
+  public once<K extends keyof ProcessInstanceEvents>(
+    event: K,
+    listener: EventListener<ProcessInstanceEvents[K]>,
+  ): () => void {
+    return this.events.once(event, listener);
+  }
+
+  /**
+   * 获取运行时快照
+   * @returns 流程快照
+   */
+  public getSnapshot(): ProcessInstanceSnapshot {
+    return {
+      version: 1,
+      id: this.id,
+      status: this.status,
+      currentNodeId: this.currentNodeId,
+      context: cloneSnapshotValue(this.context),
+      history: this.history.map((item) => ({ ...item })),
+    };
+  }
+
+  /**
+   * 恢复运行时快照
+   * 快照中的上下文会被深拷贝；并行执行中的快照不保证可恢复。
+   * @param snapshot 流程快照
+   */
+  public restoreSnapshot(snapshot: ProcessInstanceSnapshot): void {
+    if (snapshot.version !== 1) {
+      throw new Error(`Unsupported snapshot version: ${snapshot.version}`);
+    }
+
+    this.status = snapshot.status;
+    this.currentNodeId = snapshot.currentNodeId;
+    this.context = cloneSnapshotValue(snapshot.context);
+    this.history = snapshot.history.map((item) => ({ ...item }));
+    this.cancelled = snapshot.status === 'cancelled';
+    this.pendingJoins.clear();
+    this.activeNodes.clear();
+    this.recordedErrors = new WeakSet();
+  }
+
+  /**
+   * 从当前节点继续执行
+   * 仅支持在节点边界恢复；并行分支执行中的快照不保证语义。
+   * @returns 执行结果
+   */
+  public async resume(): Promise<unknown> {
+    if (this.status === 'completed') {
+      return this.context;
+    }
+    if (this.status === 'cancelled') {
+      throw new Error('Cannot resume a cancelled process');
+    }
+    if (!this.currentNodeId) {
+      throw new Error('Process instance has no current node to resume');
+    }
+
+    this.cancelled = false;
+    this.resetLoopNodes();
+    this.setStatus('running');
+
+    try {
+      await this.executeNode(this.currentNodeId);
+      return this.context;
+    } catch (error) {
+      if (this.cancelled) {
+        this.setStatus('cancelled');
+        return this.context;
+      }
+
+      this.setStatus('failed');
+      this.recordError(this.currentNodeId || '', error);
+      throw error;
+    }
+  }
+
+  /**
    * 执行流程
    * @returns 执行结果
    */
   public async execute(): Promise<any> {
     if (this.cancelled) {
-      this.status = 'cancelled';
+      this.setStatus('cancelled');
       return this.context;
     }
 
@@ -99,7 +217,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
     this.resetLoopNodes();
 
     try {
-      this.status = 'running';
+      this.setStatus('running');
       this.currentNodeId = this.definition.startNodeId;
 
       await this.executeNode(this.currentNodeId);
@@ -107,11 +225,11 @@ export class ProcessInstance implements ProcessInstanceInterface {
       return this.context;
     } catch (error) {
       if (this.cancelled) {
-        this.status = 'cancelled';
+        this.setStatus('cancelled');
         return this.context;
       }
 
-      this.status = 'failed';
+      this.setStatus('failed');
       this.recordError(this.currentNodeId || '', error);
       throw error;
     }
@@ -124,7 +242,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
    */
   private async executeNode(nodeId: string): Promise<void> {
     if (this.cancelled) {
-      this.status = 'cancelled';
+      this.setStatus('cancelled');
       return;
     }
 
@@ -151,7 +269,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
       const result = await node.execute(this.context);
 
       if (this.cancelled) {
-        this.status = 'cancelled';
+        this.setStatus('cancelled');
         this.addHistory(nodeId, 'exit', { result, cancelled: true });
         return;
       }
@@ -168,8 +286,8 @@ export class ProcessInstance implements ProcessInstanceInterface {
 
       if (nextNodeId === null) {
         // 流程结束
-        this.status = 'completed';
         this.currentNodeId = null;
+        this.setStatus('completed');
         return;
       }
 
@@ -183,7 +301,7 @@ export class ProcessInstance implements ProcessInstanceInterface {
       }
     } catch (error) {
       if (this.cancelled) {
-        this.status = 'cancelled';
+        this.setStatus('cancelled');
         return;
       }
 
@@ -288,12 +406,32 @@ export class ProcessInstance implements ProcessInstanceInterface {
    */
   public cancel(): void {
     this.cancelled = true;
-    this.status = 'cancelled';
+    this.setStatus('cancelled');
 
     // 通知所有正在执行的节点中断（如定时器）
     this.activeNodes.forEach((_count, node) => {
       node.cancel?.(this.context);
     });
+  }
+
+  /**
+   * 更新流程状态并触发事件
+   * @param status 新状态
+   */
+  private setStatus(status: ProcessInstanceStatus): void {
+    if (this.status === status) {
+      return;
+    }
+
+    this.status = status;
+    this.events.emit('status:change', { status });
+
+    if (status === 'completed') {
+      this.events.emit('complete', { context: this.context });
+    }
+    if (status === 'cancelled') {
+      this.events.emit('cancel', { context: this.context });
+    }
   }
 
   /**
@@ -330,12 +468,26 @@ export class ProcessInstance implements ProcessInstanceInterface {
    */
   private addHistory(nodeId: string, event: 'enter' | 'exit' | 'error', data?: any): void {
     const node = this.definition.getNode(nodeId);
+    const nodeName = node?.name || nodeId;
+
     this.history.push({
       timestamp: Date.now(),
       nodeId,
-      nodeName: node?.name || nodeId,
+      nodeName,
       event,
       data,
     });
+
+    if (event === 'enter') {
+      this.events.emit('node:enter', { nodeId, nodeName });
+      return;
+    }
+
+    if (event === 'exit') {
+      this.events.emit('node:exit', { nodeId, result: data?.result });
+      return;
+    }
+
+    this.events.emit('node:error', { nodeId, error: data?.error });
   }
 }

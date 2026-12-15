@@ -14,3 +14,9 @@ export * from './transformations';
 
 // 动画生成器
 export * from './AnimationGenerator';
+
+// 关键帧时间线
+export * from './timeline';
+
+// 渲染输出
+export * from './rendering';

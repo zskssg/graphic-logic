@@ -90,7 +90,30 @@ const engine = new ProcessEngine();
 await processInstance.execute();
 ```
 
-> 说明：`CronNode` 目前是简化实现，`cronExpression` 仅作为元数据返回，不会按 cron 规则调度；实际行为是固定 1 秒后执行一次。需要真实 cron 调度时请在业务侧封装。
+> 说明：`CronNode` 使用 5 字段 cron 表达式（分 时 日 月 周），支持 `*`、`?`、列表、范围与步长，按本地时间计算下一次执行时间。表达式非法或 5 年内无匹配时间时会抛错。
+
+### Cron 表达式
+
+```typescript
+import { matchesCron, nextCronTime, parseCronExpression } from 'graphic-logic';
+
+const fields = parseCronExpression('*/15 9-17 * * 1-5');
+console.log(fields.minutes); // [0, 15, 30, 45]
+
+const next = nextCronTime('0 9 * * 1-5', new Date(2026, 0, 1));
+console.log(matchesCron('0 9 * * 1-5', new Date(2026, 0, 5, 9, 0))); // true
+console.log(next);
+```
+
+支持的语法：
+
+- `*` / `?`：任意值
+- `1,3,5`：列表
+- `9-17`：范围
+- `*/15`、`10-20/2`：步长
+- 星期 `0-6`，其中 `0` 和 `7` 都表示周日
+
+Cron 使用本地时间，不支持秒、时区、`JAN` / `MON` 别名和 `L` / `W` / `#` 扩展语法。
 
 ### 使用循环节点
 
@@ -293,6 +316,54 @@ const result = await processInstance.execute();
 console.log('Final context:', processInstance.context);
 ```
 
+## 事件监听
+
+`ProcessInstance` 支持 `on` / `off` / `once`：
+
+```typescript
+const instance = new ProcessInstance('instance', processDefinition, {});
+
+instance.on('node:enter', ({ nodeId, nodeName }) => {
+  console.log('enter', nodeId, nodeName);
+});
+instance.on('node:exit', ({ nodeId, result }) => {
+  console.log('exit', nodeId, result);
+});
+instance.on('node:error', ({ nodeId, error }) => {
+  console.error('error', nodeId, error);
+});
+instance.on('status:change', ({ status }) => {
+  console.log('status', status);
+});
+instance.on('complete', ({ context }) => {
+  console.log('complete', context);
+});
+instance.on('cancel', ({ context }) => {
+  console.log('cancel', context);
+});
+
+await instance.execute();
+```
+
+## 快照与恢复
+
+`getSnapshot()` 返回包含状态、当前节点、上下文与历史的快照；`restoreSnapshot()` 恢复到指定实例；`resume()` 从当前节点继续执行。
+
+```typescript
+const snapshot = instance.getSnapshot();
+
+const restored = new ProcessInstance('restored', processDefinition, {});
+restored.restoreSnapshot(snapshot);
+await restored.resume();
+```
+
+限制：
+
+- `context` 需要可 JSON 序列化；日期会变成字符串，函数与循环引用不会保留。
+- `resume()` 从 `currentNodeId` 继续，当前节点会被再次执行；建议在节点边界或 `node:enter` 事件中保存快照。
+- 并行分支执行中的快照不保证可恢复。
+- 快照不包含流程定义；恢复前需要先重建 `ProcessDefinition`。
+
 ## 平台兼容性
 
 流程编排模块是完全平台无关的，可以在以下环境中使用：
@@ -320,17 +391,48 @@ console.log('Final context:', processInstance.context);
 
 ## 调试技巧
 
-1. **查看流程状态** - 使用`processInstance.getStatus()`查看当前状态
-2. **检查节点执行** - 监听节点执行事件（如果支持）
+1. **查看流程状态** - 使用 `processInstance.status` 查看当前状态
+2. **监听节点执行** - 使用 `on('node:enter')`、`on('node:error')` 等事件
 3. **日志记录** - 在关键节点添加日志记录
 4. **上下文检查** - 定期检查流程上下文状态
+5. **快照对比** - 保存关键节点快照，定位状态变化
 
 ## 扩展建议
 
-1. **自定义节点** - 继承BaseProcessNode创建自定义节点类型
-2. **事件系统** - 添加事件监听机制
-3. **持久化** - 实现流程状态的持久化存储
-4. **可视化** - 集成可视化工具展示流程执行状态
+1. **自定义节点** - 继承 BaseProcessNode 创建自定义节点类型
+2. **可视化编辑器** - 基于流程定义构建图形化编排界面
+3. **远程执行** - 将流程实例调度到 Worker 或服务端执行
+4. **指标与追踪** - 采集节点耗时、失败率与执行链路
+
+## 可视化导出
+
+流程定义可以导出为 Mermaid 流程图或 DOT：
+
+```typescript
+import {
+  EndNode,
+  ProcessDefinition,
+  StartNode,
+  TaskNode,
+  processToDot,
+  processToMermaid,
+} from 'graphic-logic';
+
+const process = new ProcessDefinition('demo', 'Demo', 'start');
+process.addNode(new StartNode('start', 'Start', 'task'));
+process.addNode(new TaskNode('task', 'Task', () => null, 'end'));
+process.addNode(new EndNode('end', 'End'));
+
+console.log(processToMermaid(process));
+console.log(processToDot(process));
+```
+
+导出使用节点的静态后继：
+
+- 内置节点已实现 `getStaticNextNodeIds()`。
+- `DecisionNode` 的后继取决于运行时条件，图中会标记为“动态分支”。
+- 自定义节点如需出现在导出图中，实现 `getStaticNextNodeIds(): string[]`。
+- 后继节点不存在时会生成 `missing_*` / `note` 占位节点，便于发现配置错误。
 
 ## 完整示例
 
