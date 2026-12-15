@@ -1426,6 +1426,31 @@ console.log('Performance Report:', report);
 - 生产环境选择性开启监控
 - 定期分析性能报告优化热点
 
+## 可视化导出
+
+行为树可以导出为 Mermaid 流程图或 DOT：
+
+```typescript
+import {
+  ActionNode,
+  BehaviorNodeStatus,
+  BehaviorTree,
+  SequenceNode,
+  behaviorTreeToDot,
+  behaviorTreeToMermaid,
+} from 'graphic-logic';
+
+const root = new SequenceNode('root', 'Root');
+root.addChild(new ActionNode('action', () => BehaviorNodeStatus.SUCCESS, 'Action'));
+
+const tree = new BehaviorTree('demo', 'Demo Tree', root);
+
+console.log(behaviorTreeToMermaid(tree));
+console.log(behaviorTreeToDot(tree));
+```
+
+组合节点、装饰节点与叶子节点会使用不同的图形；节点名称与类型会显示在标签中。
+
 ## 总结
 
 行为树模块提供了灵活、可扩展的AI决策系统，适用于游戏AI、机器人控制、工作流管理等多种场景。通过组合不同类型的节点，可以构建复杂的行为逻辑，实现智能决策和行为控制。结合优化工具，可以在保持功能完整的同时显著提升性能和内存效率。

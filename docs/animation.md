@@ -34,6 +34,12 @@ pnpm add graphic-logic
 - `RingShapeGenerator` - 圆环生成器
 - `TruncatedConeShapeGenerator` - 圆台生成器
 
+### 扩展图形
+
+- `PathShapeGenerator` - 贝塞尔路径生成器
+- `RoundedRectangleShapeGenerator` - 圆角矩形生成器
+- `ArrowShapeGenerator` - 箭头生成器
+
 ## 变换类型
 
 支持多种动画变换效果：
@@ -52,6 +58,7 @@ pnpm add graphic-logic
 ## 动画生成
 
 - `FrameByFrameAnimationGenerator` - 逐帧动画生成器
+- `ShapeTimeline` - 关键帧时间线
 - 支持自定义帧数和缓动函数
 - 支持按需生成和批量生成
 
@@ -181,6 +188,32 @@ frames.forEach((frame, index) => {
 });
 ```
 
+## 关键帧时间线
+
+`ShapeTimeline` 直接对点集做关键帧插值，适合不希望依赖图形生成器与变换链的场景：
+
+```typescript
+import { EasingFunction, Point, ShapeTimeline } from 'graphic-logic';
+
+const timeline = new ShapeTimeline()
+  .addKeyframe(0, [new Point(0, 0), new Point(0, 100)])
+  .addKeyframe(
+    30,
+    [new Point(100, 0), new Point(100, 100)],
+    EasingFunction.EASE_IN_OUT_CUBIC,
+  );
+
+// 生成 31 帧
+const frames = timeline.generateFrames(31);
+
+// 获取单帧
+const halfway = timeline.getFrame(15);
+```
+
+- 所有关键帧的点数必须一致。
+- 关键帧外会保持首尾姿态。
+- 关键帧的 `easing` 表示“进入该关键帧”使用的缓动函数。
+
 ## 完整示例
 
 ```typescript
@@ -227,11 +260,59 @@ console.log('错列动画效果:', staggerFrames.length, 'frames');
 - `EASE_IN` - 缓入
 - `EASE_OUT` - 缓出
 - `EASE_IN_OUT` - 缓入缓出
+- `EASE_IN_CUBIC` - 三次缓入
+- `EASE_OUT_CUBIC` - 三次缓出
+- `EASE_IN_OUT_CUBIC` - 三次缓入缓出
 - `BOUNCE` - 弹跳
 - `ELASTIC` - 弹性
 - `BACK_IN` - 回退缓入
 - `BACK_OUT` - 回退缓出
 - `BACK_IN_OUT` - 回退缓入缓出
+
+## 渲染输出
+
+动画模块生成的是点集，渲染输出层负责把点集转换为 SVG 或绘制到 Canvas。
+
+### SVG
+
+```typescript
+import { Point, pointsToSvgPath, renderSvgFrame, renderSvgFrames } from 'graphic-logic';
+
+const points = [new Point(0, 0), new Point(100, 0), new Point(100, 100)];
+
+const path = pointsToSvgPath(points, { closed: true });
+
+const svg = renderSvgFrame(points, {
+  width: 400,
+  height: 300,
+  padding: 10,
+  stroke: '#2563eb',
+  fill: 'none',
+});
+
+// 多帧输出为多个 <g data-frame="n"> 分组
+const frames = [points, points.map((point) => new Point(point.x, point.y + 10))];
+const framesSvg = renderSvgFrames(frames);
+```
+
+`renderSvgFrame` 会自动根据点集计算 `viewBox`，也可以通过 `viewBox` 手动指定。
+
+### Canvas
+
+```typescript
+import { Point, drawPoints } from 'graphic-logic';
+
+const canvas = document.querySelector('canvas')!;
+const ctx = canvas.getContext('2d')!;
+
+drawPoints(ctx, [new Point(0, 0), new Point(100, 0), new Point(100, 100)], {
+  strokeStyle: '#2563eb',
+  lineWidth: 2,
+  closed: true,
+});
+```
+
+`CanvasContextLike` 只约束 `beginPath` / `moveTo` / `lineTo` 等最小方法，兼容浏览器 Canvas、Cocos 与微信小游戏上下文。
 
 ## 注意事项
 

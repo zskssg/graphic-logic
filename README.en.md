@@ -3,6 +3,37 @@
 #### Description
 关于图形和逻辑的学习仓库
 
+#### Documentation
+
+- [Geometry](./docs/geometry.md)
+- [Logic Gates](./docs/logic.md)
+- [Logic Circuit](./docs/logic-circuit.md)
+- [Animation](./docs/animation.md)
+- [State Machine](./docs/state-machine.md)
+- [Behavior Tree](./docs/behavior-tree.md)
+- [Process Orchestration](./docs/process-orchestration.md)
+- [Time Scheduler](./docs/time-scheduler.md)
+
+#### Runtime Features
+
+- Process and state machine events (`on` / `off` / `once`)
+- Runtime snapshots (`getSnapshot` / `restoreSnapshot` / `resume`)
+- Real five-field cron expressions (`nextCronTime`, `matchesCron`)
+- Mermaid / DOT exporters for processes, state machines and behavior trees
+- Geometry additions: `Vector`, `Polygon`, `Ellipse`, `BezierCurve`, `Transform2D`
+- Animation additions: path / rounded rectangle / arrow generators and `ShapeTimeline`
+
+#### Browser
+
+```html
+<script src="https://unpkg.com/graphic-logic"></script>
+<script>
+  const { Point, ShapeTimeline } = GraphicLogic;
+</script>
+```
+
+The IIFE bundle is available at `dist/index.global.js` with the global name `GraphicLogic`.
+
 #### Software Architecture
 Software architecture description
 

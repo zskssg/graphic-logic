@@ -106,6 +106,79 @@ console.log(circle.circumference); // 约188.50
 const pointOnCircle = circle.getPointAtAngle(Math.PI / 4);
 ```
 
+## 扩展几何类
+
+### Vector - 二维向量
+
+```typescript
+import { Point, Vector } from 'graphic-logic';
+
+const direction = Vector.fromPoints(new Point(0, 0), new Point(3, 4));
+
+console.log(direction.length()); // 5
+console.log(direction.normalize()); // Vector(0.6, 0.8)
+console.log(new Vector(1, 0).angleTo(new Vector(0, 1))); // π/2
+```
+
+### Polygon - 多边形
+
+```typescript
+import { Point, Polygon } from 'graphic-logic';
+
+const polygon = new Polygon([
+  new Point(0, 0),
+  new Point(10, 0),
+  new Point(10, 10),
+  new Point(0, 10),
+]);
+
+console.log(polygon.area()); // 100
+console.log(polygon.perimeter()); // 40
+console.log(polygon.contains(new Point(5, 5))); // true
+console.log(polygon.isConvex()); // true
+```
+
+### Ellipse - 椭圆
+
+```typescript
+import { Ellipse, Point } from 'graphic-logic';
+
+const ellipse = new Ellipse(new Point(0, 0), 4, 3);
+
+console.log(ellipse.area); // 12π
+console.log(ellipse.contains(new Point(4, 0))); // true
+console.log(ellipse.boundingBox().width); // 8
+```
+
+`perimeter` 使用 Ramanujan 近似。
+
+### BezierCurve - 贝塞尔曲线
+
+```typescript
+import { BezierCurve, Point } from 'graphic-logic';
+
+const curve = new BezierCurve([new Point(0, 0), new Point(5, 10), new Point(10, 0)]);
+
+console.log(curve.pointAt(0.5)); // Point(5, 5)
+console.log(curve.toPoints(32).length); // 33
+console.log(curve.length()); // 近似长度
+```
+
+### Transform2D - 二维仿射变换
+
+```typescript
+import { Point, Transform2D } from 'graphic-logic';
+
+const transform = Transform2D.translation(10, 20)
+  .multiply(Transform2D.rotation(Math.PI / 4))
+  .multiply(Transform2D.scale(2, 2));
+
+const point = transform.apply(new Point(1, 1));
+const restored = transform.invert().apply(point);
+```
+
+矩阵布局为 `[a c e; b d f; 0 0 1]`，`multiply` 先应用右侧变换。不可逆矩阵调用 `invert()` 会抛错。
+
 ## 实用工具函数
 
 ```typescript

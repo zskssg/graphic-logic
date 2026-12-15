@@ -19,6 +19,17 @@ yarn add graphic-logic
 pnpm add graphic-logic
 ```
 
+### 浏览器直接引入
+
+```html
+<script src="https://unpkg.com/graphic-logic"></script>
+<script>
+  const { Point, ShapeTimeline } = GraphicLogic;
+</script>
+```
+
+IIFE 产物为 `dist/index.global.js`，全局变量名为 `GraphicLogic`。
+
 ##  文档
 
 详细使用文档请查看 [docs](./docs/) 目录：
@@ -29,6 +40,7 @@ pnpm add graphic-logic
 - [状态机](./docs/state-machine.md) - 状态管理和状态转换
 - [几何模块](./docs/geometry.md) - 基础几何操作
 - [逻辑模块](./docs/logic.md) - 逻辑门操作
+- [逻辑电路](./docs/logic-circuit.md) - 电路连接、真值表与布尔表达式
 - [动画模块](./docs/animation.md) - 动画生成和变换
 
 ## 🚀 快速开始
@@ -88,6 +100,43 @@ console.log(notGate.getOutput()); // false
 andGate.connectTo(orGate, 0, 0);
 ```
 
+### 运行时事件与快照
+
+```typescript
+import { EndNode, ProcessDefinition, ProcessInstance, StartNode } from 'graphic-logic';
+
+const process = new ProcessDefinition('demo', 'Demo', 'start');
+process.addNode(new StartNode('start', 'Start', 'end'));
+process.addNode(new EndNode('end', 'End'));
+
+const instance = new ProcessInstance('demo-instance', process, {});
+instance.on('node:enter', ({ nodeId }) => console.log('enter', nodeId));
+
+const snapshot = instance.getSnapshot();
+const restored = new ProcessInstance('restored-instance', process, {});
+restored.restoreSnapshot(snapshot);
+```
+
+流程与状态机支持运行时事件和快照，Cron 节点使用真实的 5 字段表达式。
+
+### 几何与动画扩展
+
+```typescript
+import { BezierCurve, Point, ShapeTimeline, Transform2D } from 'graphic-logic';
+
+const curve = new BezierCurve([new Point(0, 0), new Point(50, 100), new Point(100, 0)]);
+const transform = Transform2D.translation(10, 20).multiply(Transform2D.scale(2, 2));
+
+const timeline = new ShapeTimeline()
+  .addKeyframe(0, curve.toPoints(16))
+  .addKeyframe(
+    30,
+    curve.toPoints(16).map((point) => transform.apply(point)),
+  );
+```
+
+新增 `Vector`、`Polygon`、`Ellipse`、`BezierCurve`、`Transform2D`，以及路径、圆角矩形、箭头生成器和关键帧时间线。
+
 ## 🛠️ 开发指南
 
 ### 环境设置
@@ -119,6 +168,13 @@ pnpm format
 # 提交前完整校验（lint + format + typecheck + test）
 pnpm check
 ```
+
+### 构建产物
+
+- `dist/index.js` - CommonJS
+- `dist/index.mjs` - ESM
+- `dist/index.global.js` - IIFE，全局变量 `GraphicLogic`
+- `dist/index.d.ts` / `dist/index.d.mts` - 类型声明
 
 ### 项目结构
 

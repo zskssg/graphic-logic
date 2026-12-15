@@ -320,6 +320,70 @@ const allStates = stateMachine.getStates();
 const transitions = stateMachine.getTransitions();
 ```
 
+## 事件与快照
+
+状态机支持 `on` / `off` / `once`：
+
+```typescript
+machine.on('state:enter', ({ state }) => console.log('enter', state));
+machine.on('state:exit', ({ state }) => console.log('exit', state));
+machine.on('transition', ({ from, to, label }) => console.log('transition', from, to, label));
+```
+
+快照会保存当前状态与上下文，分层状态机额外保存活动路径，下推状态机额外保存状态栈：
+
+```typescript
+const snapshot = machine.getSnapshot();
+
+const restored = new BaseStateMachine({});
+// 先重新添加状态与转换，再恢复快照
+restored.restoreSnapshot(snapshot);
+```
+
+- `restoreSnapshot()` 会进入快照中的状态，并触发 `state:enter`。
+- 快照不包含状态与转换定义，恢复前需要重建。
+- `context` 需要可 JSON 序列化。
+
+## 可视化导出
+
+状态机可以导出为 Mermaid 状态图或 DOT，便于文档与调试。转换的 `label` 字段会作为边标签。
+
+```typescript
+import {
+  AlwaysTrueCondition,
+  BaseStateMachine,
+  stateMachineToDot,
+  stateMachineToMermaid,
+} from 'graphic-logic';
+
+const machine = new BaseStateMachine({});
+
+machine.addState({
+  name: 'Idle',
+  enter: () => {},
+  update: () => {},
+  exit: () => {},
+});
+machine.addState({
+  name: 'Running',
+  enter: () => {},
+  update: () => {},
+  exit: () => {},
+});
+
+machine.addTransition({
+  from: 'Idle',
+  to: 'Running',
+  condition: new AlwaysTrueCondition(),
+  label: '开始',
+});
+
+console.log(stateMachineToMermaid(machine));
+console.log(stateMachineToDot(machine));
+```
+
+`getAllTransitions()` 返回全部转换的副本，`getTransitions()` 仍只返回当前状态的转换。
+
 ## 性能优化建议
 
 1. **避免频繁状态切换** - 状态切换会触发enter/exit生命周期，频繁切换会影响性能
