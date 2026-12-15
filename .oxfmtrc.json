@@ -3,5 +3,6 @@
   "singleQuote": true,
   "printWidth": 100,
   "semi": true,
+  "endOfLine": "crlf",
   "ignorePatterns": ["dist/**", "node_modules/**", "coverage/**"]
 }

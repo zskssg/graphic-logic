@@ -4,6 +4,10 @@
   "description": "A TypeScript library for graphical logic exploration and learning",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/index.global.js",
+  "jsdelivr": "./dist/index.global.js",
+  "sideEffects": false,
   "exports": {
     ".": {
       "require": {
@@ -44,6 +48,9 @@
   "author": "zsk6",
   "license": "LGPL-3.0-only",
   "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
     "@types/node": "^25.5.0",
     "oxfmt": "^0.82.0",
