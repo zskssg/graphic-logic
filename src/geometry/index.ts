@@ -8,3 +8,8 @@ export * from './Point';
 export * from './Circle';
 export * from './Line';
 export * from './Rectangle';
+export * from './Vector';
+export * from './Polygon';
+export * from './Ellipse';
+export * from './BezierCurve';
+export * from './Transform2D';

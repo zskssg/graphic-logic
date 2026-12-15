@@ -11,3 +11,6 @@ export * from './TruncatedConeShapeGenerator';
 export * from './SectorShapeGenerator';
 export * from './RingShapeGenerator';
 export * from './PolygonShapeGenerator';
+export * from './PathShapeGenerator';
+export * from './RoundedRectangleShapeGenerator';
+export * from './ArrowShapeGenerator';
